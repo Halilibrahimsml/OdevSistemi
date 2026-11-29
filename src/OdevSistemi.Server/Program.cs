@@ -79,7 +79,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
-    DbSeeder.Seed(db);
+    // Final: appsettings.json'daki "SeedDemoData" true ise demo sınav ve örnek gönderimler de eklenir.
+    DbSeeder.Seed(db, app.Configuration.GetValue<bool>("SeedDemoData"));
 }
 Console.WriteLine($"Veritabanı: {dbPath}");
 
