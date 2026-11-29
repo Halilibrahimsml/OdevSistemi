@@ -20,6 +20,9 @@ public class AppDbContext : DbContext
     public DbSet<SubmissionAnswer> SubmissionAnswers => Set<SubmissionAnswer>();
     public DbSet<SystemLog> SystemLogs => Set<SystemLog>();
 
+    // ===== Final =====
+    public DbSet<TestCase> TestCases => Set<TestCase>();   // kod sorularının test senaryoları
+
     //kuralların yazıldığı yer
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -54,5 +57,12 @@ public class AppDbContext : DbContext
         b.Entity<SubmissionAnswer>()
             .HasOne(a => a.Submission).WithMany(s => s.Answers)
             .HasForeignKey(a => a.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+
+        // ===== Final =====
+        // Soru silinirse ona ait test senaryoları da silinir (Cascade).
+        // Test senaryosu sorusuz anlamsız. Sınavda kullanılan soru zaten silinemediği için eski sınavların testleri korunur.
+        b.Entity<TestCase>()
+            .HasOne(t => t.Question).WithMany(q => q.TestCases)
+            .HasForeignKey(t => t.QuestionId).OnDelete(DeleteBehavior.Cascade);
     }
 }

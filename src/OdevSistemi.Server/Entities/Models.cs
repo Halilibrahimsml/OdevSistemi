@@ -21,16 +21,41 @@ public class AppUser
 public class Question
 {
     public int Id { get; set; }
-    public QuestionType Type { get; set; } //çoktan seçmeli=0, klasik=1
+    public QuestionType Type { get; set; } //çoktan seçmeli=0, klasik=1, kod=2
     public string Category { get; set; } = "";      // diziler,döngüler,fonksiyonlar yani soru konusu
     public string Text { get; set; } = "";
     public List<string> Options { get; set; } = new();  // sadece çoktan seçmelide dolu (A, B, C...)
-    public string CorrectAnswer { get; set; } = "";      // çoktan seçmeli:Şıkkın numaraları "0","1"..  klasik: "printf|printf()"
+    public string CorrectAnswer { get; set; } = "";      // çoktan seçmeli:Şıkkın numaraları "0","1"..  klasik: "printf|printf()"  kod: boş
     public double DefaultPoints { get; set; } = 10; //soru sınava eklenirken önerilen puan
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // ===== Final: sadece kod sorularında (Type = Code) kullanılır =====
+    public string StarterCode { get; set; } = "";                 // öğrencinin editöründe hazır gelen başlangıç kodu
+    public ComplexityClass ExpectedTimeComplexity { get; set; }   // eğitmenin beklediği zaman karmaşıklığı
+    public ComplexityClass ExpectedSpaceComplexity { get; set; }  // eğitmenin beklediği bellek karmaşıklığı
+    public ComplexityInputKind ComplexityInput { get; set; }      // karmaşıklık ölçülürken girdi nasıl üretilecek (Sayı/Dizi)
+    public int TestWeight { get; set; } = 70;                     // puanın yüzde kaçı geçen testlerden
+    public int ComplexityWeight { get; set; } = 30;               // puanın yüzde kaçı karmaşıklık uyumundan (toplam 100)
+    public List<TestCase> TestCases { get; set; } = new();        // sorunun test senaryoları (navigasyon özelliği)
+
     public List<ExamQuestion> ExamQuestions { get; set; } = new();
     //Bu soru hangi sınavlarda kullanılıyor? listesi. navigasyon özelliği
+}
+
+// ===== Final =====
+/// <summary>TestCases tablosu: bir kod sorusunun test senaryoları.</summary>
+public class TestCase
+{
+    public int Id { get; set; }
+
+    //hangi soruya ait (numara + navigasyon)
+    public int QuestionId { get; set; }
+    public Question? Question { get; set; }
+
+    public int OrderNo { get; set; }                  // testin sırası: 1, 2, 3...
+    public string Input { get; set; } = "";           // programa verilecek girdi (stdin)
+    public string ExpectedOutput { get; set; } = "";  // programın vermesi gereken çıktı
+    public bool IsSample { get; set; }                // true: öğrenciye örnek olarak gösterilir, false: gizli test
 }
 
 /// <summary>Exams tablosu: eğitmenin hazırladığı sınav / ödev.</summary>
@@ -96,10 +121,20 @@ public class SubmissionAnswer
 
     public int QuestionId { get; set; }
     
-    //öğrencinin cevabı
+    //öğrencinin cevabı (kod sorusunda öğrencinin yazdığı C kodu)
     public string Answer { get; set; } = "";
     public bool IsCorrect { get; set; }//doğru mu?
     public double Points { get; set; }
+
+    // ===== Final: sadece kod sorularında dolar, diğer sorularda boş (null) kalır =====
+    public bool? CompileSuccess { get; set; }                     // kod derlendi mi
+    public string? CompileOutput { get; set; }                    // derleme hata mesajı
+    public int? PassedTests { get; set; }                         // geçen test sayısı
+    public int? TotalTests { get; set; }                          // toplam test sayısı
+    public ComplexityClass? MeasuredTimeComplexity { get; set; }  // ölçülen zaman karmaşıklığı
+    public ComplexityClass? MeasuredSpaceComplexity { get; set; } // ölçülen bellek karmaşıklığı
+    public bool? TimeComplexityOk { get; set; }                   // beklenen zaman karmaşıklığına uyuyor mu
+    public bool? SpaceComplexityOk { get; set; }                  // beklenen bellek karmaşıklığına uyuyor mu
 }
 
 /// <summary>SystemLogs tablosu: giriş, sınav başlatma, gönderim gibi olayların kaydı.</summary>
