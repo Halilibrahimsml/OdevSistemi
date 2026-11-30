@@ -77,6 +77,7 @@ builder.Services.AddScoped<ExamBroadcaster>();
 CodeRunnerOptions codeRunnerOptions = builder.Configuration.GetSection("CodeRunner").Get<CodeRunnerOptions>() ?? new CodeRunnerOptions();
 builder.Services.AddSingleton(codeRunnerOptions);
 builder.Services.AddSingleton<CodeRunner>();
+builder.Services.AddSingleton<TestRunner>();
 
 var app = builder.Build();
 

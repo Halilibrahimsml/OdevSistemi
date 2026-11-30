@@ -1,13 +1,19 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OdevSistemi.Server.Data;
+using OdevSistemi.Server.Entities;
 using OdevSistemi.Server.Services.CodeEngine;
+using OdevSistemi.Shared;
+using OdevSistemi.Shared.Dtos;
 
 namespace OdevSistemi.Server.Controllers;
 
 /// <summary>
-/// Kod motorunu denemek için.
-///   POST /api/code/try   gövde: { "code": "...C kodu...", "input": "5" }
-/// Sadece eğitmen kullanabilir. Eğitmen bir kod sorusu eklerken kendi çözümünü burada deneyebilir;
+/// Kod motorunu denemek için (sadece eğitmen).
+///   POST /api/code/try               gövde: { "code": "...", "input": "5" }   → tek çalıştırma
+///   POST /api/code/test/{soruId}     gövde: { "code": "..." }                 → sorunun tüm testleri
+/// Eğitmen bir kod sorusu eklerken kendi çözümünü burada deneyebilir;
 /// biz de motoru arayüzler hazır olmadan test ediyoruz.
 /// </summary>
 [ApiController]
@@ -16,10 +22,18 @@ namespace OdevSistemi.Server.Controllers;
 public class CodeController : ControllerBase
 {
     private readonly CodeRunner _runner;
+    private readonly TestRunner _tests;
+    private readonly AppDbContext _db;
 
-    public CodeController(CodeRunner runner) => _runner = runner;
+    public CodeController(CodeRunner runner, TestRunner tests, AppDbContext db)
+    {
+        _runner = runner;
+        _tests = tests;
+        _db = db;
+    }
 
     public record CodeTryRequest(string Code, string? Input);
+    public record CodeTestRequest(string Code);
 
     [HttpPost("try")]
     public async Task<IActionResult> Try(CodeTryRequest request, CancellationToken ct)
@@ -47,5 +61,24 @@ public class CodeController : ControllerBase
             CpuMs = Math.Round(run.CpuMs, 1),
             PeakMemoryKb = run.PeakMemoryBytes / 1024
         });
+    }
+
+    [HttpPost("test/{questionId:int}")]
+    public async Task<ActionResult<CodeRunReportDto>> TestQuestion(int questionId, CodeTestRequest request, CancellationToken ct)
+    {
+        Question? question = await _db.Questions
+            .Include(q => q.TestCases)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(q => q.Id == questionId, ct);
+
+        if (question is null)
+            return NotFound(new { message = "Soru bulunamadı." });
+        if (question.Type != QuestionType.Code)
+            return BadRequest(new { message = "Bu soru bir kod sorusu değil." });
+        if (question.TestCases.Count == 0)
+            return BadRequest(new { message = "Bu sorunun hiç test senaryosu yok." });
+
+        // Eğitmen tüm testlerin içeriğini görebilir (gizli testler dahil).
+        return await _tests.CompileAndTestAsync(request.Code, question.TestCases.Select(TestInput.From), ct);
     }
 }
