@@ -516,10 +516,11 @@ public partial class MainWindow : Window
             for (int i = 0; i < q.SampleTests.Count; i++)
                 QArea.Children.Add(BuildSampleTest(i + 1, q.SampleTests[i]));
 
-            if (q.HiddenTestCount > 0)
-                QArea.Children.Add(new TextBlock
+            QArea.Children.Add(new TextBlock
                 {
-                    Text = $"Ayrıca {q.HiddenTestCount} gizli test var; gönderimden sonra çalıştırılır.",
+                    Text = q.HiddenTestCount > 0
+                        ? $"Ayrıca {q.HiddenTestCount} gizli test var; gönderimden sonra çalıştırılır."
+                        : "Sınavı gönderdiğinde kodun gizli testlerle de denenir ve karmaşıklığı ölçülür.",
                     Foreground = Brush.Parse("Gray"),
                     FontSize = 13,
                     Margin = new Thickness(0, 4, 0, 0)
@@ -527,19 +528,11 @@ public partial class MainWindow : Window
         }
     }
 
-    /// "Çalıştır" isteğini yapar. Sunucu desteği gelince TODO satırı açılacak.
+    /// "Çalıştır" isteğini yapar: demoda sahte sonuç, gerçek sınavda sunucudaki derleme motoru.
     private async Task<RunResult> RunCodeAsync(ExamQuestion q, string code)
     {
         if (_demo) return await DemoCodeRunner.RunAsync(q, code);
-
-        // TODO (RunCode sözleşmesi Shared'a eklenince):
-        // return await _hub.RunCodeAsync(_exam!.ExamId, q.Id, code);
-        await Task.CompletedTask;
-        return new RunResult
-        {
-            Compiled = false,
-            Message = "Sunucu henüz kod çalıştırmayı desteklemiyor. Kodun, sınavı gönderdiğinde değerlendirilecek."
-        };
+        return await _hub.RunCodeAsync(q.Id, code);
     }
 
     private static string RunSummary(RunResult r)
@@ -874,6 +867,8 @@ public partial class MainWindow : Window
                 : "Cevapların eğitmene ulaştı. Artık bu pencereyi kapatabilirsin.";
             if (AppConfig.ShowScore && !alreadySent && res?.Score is double score && res.MaxScore is double max)
                 text += $" Puanın: {score:0.##} / {max:0.##}";
+            else if (!alreadySent && !_demo && res is { Score: null } && !string.IsNullOrEmpty(res.Message))
+                text = res.Message;   // ör. "Kod sorularınız değerlendiriliyor; puanınız birkaç dakika içinde kesinleşecek."
 
             SetDone(_timeUp ? "time" : "ok",
                     _timeUp ? "Süre doldu, cevapların gönderildi" : "Sınavınız gönderildi",

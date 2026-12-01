@@ -76,9 +76,14 @@ public class ExamPackage
                     Options = (q.Options ?? new List<string>())
                         .Select((text, i) => new ExamOption { Key = ((char)('A' + i)).ToString(), Text = text })
                         .ToList(),
-                    // TODO (backend StudentQuestionDto'ya StarterCode / SampleTests / HiddenTestCount
-                    // eklenince): şablon ve örnek testler buradan doldurulacak.
-                    StarterCode = q.Type == OdevSistemi.Shared.QuestionType.Code ? DefaultCTemplate : ""
+                    // Final: kod sorularında başlangıç kodu ve SADECE örnek testler gelir (gizli testler gelmez).
+                    StarterCode = q.Type == OdevSistemi.Shared.QuestionType.Code
+                        ? (string.IsNullOrWhiteSpace(q.StarterCode) ? DefaultCTemplate : q.StarterCode)
+                        : "",
+                    SampleTests = (q.SampleTests ?? new List<SampleTestDto>())
+                        .OrderBy(t => t.OrderNo)
+                        .Select(t => new SampleTest { Input = t.Input, ExpectedOutput = t.ExpectedOutput })
+                        .ToList()
                 })
                 .ToList()
         };
