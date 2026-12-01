@@ -24,18 +24,21 @@ public class CodeController : ControllerBase
     private readonly CodeRunner _runner;
     private readonly TestRunner _tests;
     private readonly ComplexityAnalyzer _complexity;
+    private readonly CodeEvaluator _evaluator;
     private readonly AppDbContext _db;
 
-    public CodeController(CodeRunner runner, TestRunner tests, ComplexityAnalyzer complexity, AppDbContext db)
+    public CodeController(CodeRunner runner, TestRunner tests, ComplexityAnalyzer complexity, CodeEvaluator evaluator, AppDbContext db)
     {
         _runner = runner;
         _tests = tests;
         _complexity = complexity;
+        _evaluator = evaluator;
         _db = db;
     }
 
     public record CodeTryRequest(string Code, string? Input);
     public record CodeTestRequest(string Code);
+    public record CodeEvaluateRequest(string Code, double? Points);
 
     [HttpPost("try")]
     public async Task<IActionResult> Try(CodeTryRequest request, CancellationToken ct)
@@ -115,6 +118,36 @@ public class CodeController : ControllerBase
             timeOk = ComplexityFitter.IsOk(report.TimeComplexity, question.ExpectedTimeComplexity),
             spaceOk = ComplexityFitter.IsOk(report.SpaceComplexity, question.ExpectedSpaceComplexity),
             report
+        });
+    }
+
+    /// <summary>
+    /// POST /api/code/evaluate/{soruId}   gövde: { "code": "...", "points": 40 }
+    /// Bir kod cevabını, sınav gönderiminde arka planda yapılacak değerlendirmenin AYNISIYLA puanlar
+    /// (derleme + testler + karmaşıklık + puan formülü). Puan verilmezse sorunun varsayılan puanı kullanılır.
+    /// </summary>
+    [HttpPost("evaluate/{questionId:int}")]
+    public async Task<IActionResult> Evaluate(int questionId, CodeEvaluateRequest request, CancellationToken ct)
+    {
+        Question? question = await _db.Questions
+            .Include(q => q.TestCases)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(q => q.Id == questionId, ct);
+        if (question is null)
+            return NotFound(new { message = "Soru bulunamadı." });
+        if (question.Type != QuestionType.Code)
+            return BadRequest(new { message = "Bu soru bir kod sorusu değil." });
+
+        double maxPoints = request.Points ?? question.DefaultPoints;
+        CodeEvaluation result = await _evaluator.EvaluateAsync(request.Code, question, maxPoints, ct);
+        return Ok(new
+        {
+            maxPoints,
+            question.TestWeight,
+            question.ComplexityWeight,
+            expectedTime = question.ExpectedTimeComplexity.ToText(),
+            expectedSpace = question.ExpectedSpaceComplexity.ToText(),
+            result
         });
     }
 }

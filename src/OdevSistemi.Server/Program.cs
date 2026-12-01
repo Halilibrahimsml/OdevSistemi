@@ -79,6 +79,9 @@ builder.Services.AddSingleton(codeRunnerOptions);
 builder.Services.AddSingleton<CodeRunner>();
 builder.Services.AddSingleton<TestRunner>();
 builder.Services.AddSingleton<ComplexityAnalyzer>();
+builder.Services.AddSingleton<CodeEvaluator>();
+builder.Services.AddSingleton<CodeGradingQueue>();
+builder.Services.AddHostedService<CodeGradingWorker>();
 
 var app = builder.Build();
 

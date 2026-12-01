@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using OdevSistemi.Server.Services;
+using OdevSistemi.Server.Services.CodeEngine;
 using OdevSistemi.Shared.Contracts;
 
 namespace OdevSistemi.Server.Hubs;
@@ -20,10 +21,11 @@ public class ExamHub : Hub
     private readonly ExamSessionManager _session;
     private readonly GradingService _grading;
     private readonly SubmissionLogger _logger;
+    private readonly CodeGradingQueue _codeQueue;
 
-    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger)
+    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger, CodeGradingQueue codeQueue)
     {
-        _session = session; _grading = grading; _logger = logger;
+        _session = session; _grading = grading; _logger = logger; _codeQueue = codeQueue;
     }
 
     private string? ClientIp => Context.GetHttpContext()?.Connection.RemoteIpAddress?.MapToIPv4().ToString();
@@ -82,13 +84,22 @@ public class ExamHub : Hub
 
         try
         {
-            var (sub, result) = await _grading.GradeAndSave(dto, me.StudentId, me.StudentName, ClientIp);
+            var (sub, result, codePending) = await _grading.GradeAndSave(dto, me.StudentId, me.StudentName, ClientIp);
             await _logger.LogAsync("SUBMIT",
-                $"Öğrenci={me.StudentId} ({me.StudentName}) Sınav={dto.ExamId} IP={ClientIp} Puan={result.TotalScore}/{result.MaxScore} KayıtId={sub.Id}");
+                $"Öğrenci={me.StudentId} ({me.StudentName}) Sınav={dto.ExamId} IP={ClientIp} Puan={result.TotalScore}/{result.MaxScore} KayıtId={sub.Id}" +
+                (codePending ? " KodDegerlendirmesi=Bekliyor" : ""));
 
             // Eğitmen ekranı canlı güncellensin
             await Clients.Group(InstructorsGroup).SendAsync(HubEvents.SubmissionReceived,
                 new SubmissionNoticeDto(me.StudentId, me.StudentName, dto.ExamId, result.TotalScore, result.MaxScore, sub.SubmittedAt));
+
+            if (codePending)
+            {
+                // Final: kod soruları arka planda derlenip test edilecek; öğrenci beklemesin.
+                _codeQueue.Enqueue(sub.Id);
+                return new SubmitResultDto(true,
+                    "Cevaplarınız alındı. Kod sorularınız değerlendiriliyor; toplam puanınız birkaç dakika içinde kesinleşecek.");
+            }
 
             return new SubmitResultDto(true, "Cevaplarınız alındı.", result.TotalScore, result.MaxScore);
         }
