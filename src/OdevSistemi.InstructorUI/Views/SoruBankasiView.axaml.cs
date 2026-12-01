@@ -64,10 +64,22 @@ public partial class SoruBankasiView : UserControl
         DurumMetni.Text = "Soru eklendi.";
     });
 
+    private async void YeniKodSorusu_Click(object? sender, RoutedEventArgs e) => await Calistir(async () =>
+    {
+        if (AnaPencere is null) return;
+        var form = new KodSoruFormWindow(null, await Servis.Aktif.KategorileriGetirAsync());
+        var yeni = await form.ShowDialog<Soru?>(AnaPencere);
+        if (yeni is null) return;
+
+        await Servis.Aktif.SoruEkleAsync(yeni);
+        await YukleAsync();
+        DurumMetni.Text = "Kod sorusu eklendi.";
+    });
+
     private async void Duzenle_Click(object? sender, RoutedEventArgs e) => await Calistir(SeciliyiDuzenleAsync);
 
     private async void SoruTablosu_DoubleTapped(object? sender, TappedEventArgs e) => await Calistir(SeciliyiDuzenleAsync);
-
+    
     private async Task SeciliyiDuzenleAsync()
     {
         if (SoruTablosu.SelectedItem is not Soru secili)
@@ -77,7 +89,11 @@ public partial class SoruBankasiView : UserControl
         }
         if (AnaPencere is null) return;
 
-        var form = new SoruFormWindow(secili, await Servis.Aktif.KategorileriGetirAsync());
+        var kategoriler = await Servis.Aktif.KategorileriGetirAsync();
+        Window form = secili.Tur == SoruTuru.Kod
+            ? new KodSoruFormWindow(secili, kategoriler)
+            : new SoruFormWindow(secili, kategoriler);
+
         var guncel = await form.ShowDialog<Soru?>(AnaPencere);
         if (guncel is null) return;
 
@@ -101,6 +117,16 @@ public partial class SoruBankasiView : UserControl
         await Servis.Aktif.SoruSilAsync(secili.Id);
         await YukleAsync();
         DurumMetni.Text = "Soru silindi.";
+    });
+    private async void CozumuDene_Click(object? sender, RoutedEventArgs e) => await Calistir(async () =>
+    {
+        if (SoruTablosu.SelectedItem is not Soru secili || secili.Tur != SoruTuru.Kod)
+        {
+            DurumMetni.Text = "Önce tablodan bir kod sorusu seçin.";
+            return;
+        }
+        if (AnaPencere is null) return;
+        await new KodDenemeWindow(secili).ShowDialog(AnaPencere);
     });
     private async void PdfAktar_Click(object? sender, RoutedEventArgs e) => await Calistir(async () =>
 {

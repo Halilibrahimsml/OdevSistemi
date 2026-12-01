@@ -10,9 +10,11 @@
             <ComboBox x:Name="KategoriFiltresi" Width="200"
                       SelectionChanged="KategoriFiltresi_SelectionChanged"/>
             <Button Content="+ Yeni Soru" Click="YeniSoru_Click"/>
+            <Button Content="+ Kod Sorusu" Click="YeniKodSorusu_Click"/>
             <Button Content="PDF'den Aktar" Click="PdfAktar_Click"/>
             <Button Content="Düzenle" Click="Duzenle_Click"/>
             <Button Content="Sil" Click="Sil_Click"/>
+            <Button Content="Çözümü Dene" Click="CozumuDene_Click"/>
         </StackPanel>
 
         <TextBlock x:Name="DurumMetni" DockPanel.Dock="Bottom" Foreground="Gray" Margin="0,8,0,0"/>

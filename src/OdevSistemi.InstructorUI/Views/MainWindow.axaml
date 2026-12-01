@@ -25,6 +25,7 @@
                     <Button Classes="menu" Content="Soru Bankası"      Tag="soru"     Click="Menu_Click"/>
                     <Button Classes="menu" Content="Sınav Oluştur"     Tag="sinav"    Click="Menu_Click"/>
                     <Button Classes="menu" Content="Sonuçlar"          Tag="sonuc"    Click="Menu_Click"/>
+                    <Button Classes="menu" Content="Raporlar" Tag="rapor" Click="Menu_Click"/>
                     <Button Classes="menu" Content="Sistem Logları"    Tag="log"      Click="Menu_Click"/>
                 </StackPanel>
                 <Button Classes="menu" Content="Çıkış Yap" Click="Cikis_Click"
