@@ -24,4 +24,21 @@ public class CodeRunnerOptions
 
     /// <summary>Aynı anda en fazla kaç kod değerlendirmesi yapılır. Fazlası sırada bekler.</summary>
     public int MaxParallelJobs { get; set; } = 2;
+
+    // ----- Karmaşıklık analizi -----
+
+    /// <summary>Karmaşıklık ölçümünde tek bir çalıştırmanın süre sınırı (ms).</summary>
+    public int ComplexityRunTimeoutMs { get; set; } = 3000;
+
+    /// <summary>Program bu kadar işlemci süresi kullanınca n'i büyütmeyi bırakırız (yeterli ölçüm toplandı).</summary>
+    public int ComplexityTargetCpuMs { get; set; } = 500;
+
+    /// <summary>
+    /// Açılış süresi çıkarıldıktan sonra bundan kısa süren ölçümler hesaba katılmaz (gürültü payı yüksek).
+    /// Döngü sayacı okunamazsa (15,6 ms adımlı ölçüme düşülürse) bu değeri 50'ye çıkarmak gerekir.
+    /// </summary>
+    public int ComplexityMinCpuMs { get; set; } = 20;
+
+    /// <summary>Bir kodun karmaşıklık analizi için toplam süre bütçesi (ms).</summary>
+    public int ComplexityBudgetMs { get; set; } = 15000;
 }

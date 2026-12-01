@@ -23,12 +23,14 @@ public class CodeController : ControllerBase
 {
     private readonly CodeRunner _runner;
     private readonly TestRunner _tests;
+    private readonly ComplexityAnalyzer _complexity;
     private readonly AppDbContext _db;
 
-    public CodeController(CodeRunner runner, TestRunner tests, AppDbContext db)
+    public CodeController(CodeRunner runner, TestRunner tests, ComplexityAnalyzer complexity, AppDbContext db)
     {
         _runner = runner;
         _tests = tests;
+        _complexity = complexity;
         _db = db;
     }
 
@@ -59,7 +61,8 @@ public class CodeController : ControllerBase
             run.OutputTruncated,
             ElapsedMs = Math.Round(run.ElapsedMs, 1),
             CpuMs = Math.Round(run.CpuMs, 1),
-            PeakMemoryKb = run.PeakMemoryBytes / 1024
+            PeakMemoryKb = run.PeakMemoryBytes / 1024,
+            PeakWorkingSetKb = run.PeakWorkingSetBytes / 1024
         });
     }
 
@@ -80,5 +83,38 @@ public class CodeController : ControllerBase
 
         // Eğitmen tüm testlerin içeriğini görebilir (gizli testler dahil).
         return await _tests.CompileAndTestAsync(request.Code, question.TestCases.Select(TestInput.From), ct);
+    }
+
+    /// <summary>
+    /// POST /api/code/complexity/{soruId}   gövde: { "code": "..." }
+    /// Kodun zaman ve bellek karmaşıklığını ölçer, sorudaki beklenen değerlerle karşılaştırır.
+    /// Birkaç saniye sürebilir (program giderek büyüyen girdilerle defalarca çalıştırılır).
+    /// </summary>
+    [HttpPost("complexity/{questionId:int}")]
+    public async Task<IActionResult> MeasureComplexity(int questionId, CodeTestRequest request, CancellationToken ct)
+    {
+        Question? question = await _db.Questions.AsNoTracking().FirstOrDefaultAsync(q => q.Id == questionId, ct);
+        if (question is null)
+            return NotFound(new { message = "Soru bulunamadı." });
+        if (question.Type != QuestionType.Code)
+            return BadRequest(new { message = "Bu soru bir kod sorusu değil." });
+
+        using var slot = await _runner.AcquireSlotAsync(ct);
+        using var workspace = new CodeWorkspace();
+
+        CompileResult compile = await _runner.CompileAsync(request.Code, workspace, ct);
+        if (!compile.Success)
+            return Ok(new { compiled = false, compileOutput = compile.Output });
+
+        ComplexityReportDto report = await _complexity.AnalyzeAsync(compile.ExePath!, question.ComplexityInput, ct);
+        return Ok(new
+        {
+            compiled = true,
+            expectedTime = question.ExpectedTimeComplexity.ToText(),
+            expectedSpace = question.ExpectedSpaceComplexity.ToText(),
+            timeOk = ComplexityFitter.IsOk(report.TimeComplexity, question.ExpectedTimeComplexity),
+            spaceOk = ComplexityFitter.IsOk(report.SpaceComplexity, question.ExpectedSpaceComplexity),
+            report
+        });
     }
 }

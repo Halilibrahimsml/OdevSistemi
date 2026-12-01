@@ -16,8 +16,9 @@ public record RunResult(
     bool MemoryExceeded,    // bellek sınırına ulaşıldı
     bool OutputTruncated,   // çıktı çok uzundu, bir kısmı kesildi
     double ElapsedMs,       // duvar saati süresi
-    double CpuMs,           // programın gerçekten kullandığı işlemci süresi (karmaşıklık için daha güvenilir)
-    long PeakMemoryBytes)   // en yüksek bellek kullanımı (karmaşıklık için)
+    double CpuMs,           // programın gerçekten kullandığı işlemci süresi (CPU döngü sayacından, hassas)
+    long PeakMemoryBytes,   // en yüksek AYRILMIŞ bellek (bellek sınırı kontrolü için)
+    long PeakWorkingSetBytes) // programın gerçekten DOKUNDUĞU en yüksek bellek (karmaşıklık için)
 {
     /// <summary>Program zaman/bellek sınırına takılmadan hata koduyla kapandı (ör. sıfıra bölme, segfault).</summary>
     public bool Crashed => !TimedOut && !MemoryExceeded && ExitCode != 0;
@@ -198,14 +199,20 @@ public sealed class CodeRunner
 
             double cpuMs = stopwatch.Elapsed.TotalMilliseconds;
             long peak = sampledPeak;
+            long workingSet = sampledPeak;
             if (job is not null && OperatingSystem.IsWindows())
-                (cpuMs, peak) = job.GetStats();
+            {
+                (cpuMs, peak) = job.GetStats();   // ~15,6 ms adımlı süre + ayrılmış bellek
+                // Hassas ölçümler: varsa döngü sayacından süre ve çalışma kümesi kullanılır.
+                cpuMs = WindowsProcessStats.CpuMsFromCycles(process) ?? cpuMs;
+                workingSet = WindowsProcessStats.PeakWorkingSet(process) ?? peak;
+            }
 
             int exitCode = timedOut ? -1 : process.ExitCode;
             bool memoryExceeded = !timedOut && peak >= memoryLimit * 0.95;
 
             return new RunResult(exitCode, stdout, stderr, timedOut, memoryExceeded, truncated,
-                stopwatch.Elapsed.TotalMilliseconds, cpuMs, peak);
+                stopwatch.Elapsed.TotalMilliseconds, cpuMs, peak, workingSet);
         }
         finally
         {

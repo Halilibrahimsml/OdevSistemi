@@ -78,6 +78,7 @@ CodeRunnerOptions codeRunnerOptions = builder.Configuration.GetSection("CodeRunn
 builder.Services.AddSingleton(codeRunnerOptions);
 builder.Services.AddSingleton<CodeRunner>();
 builder.Services.AddSingleton<TestRunner>();
+builder.Services.AddSingleton<ComplexityAnalyzer>();
 
 var app = builder.Build();
 
