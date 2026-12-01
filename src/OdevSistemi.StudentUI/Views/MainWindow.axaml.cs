@@ -5,6 +5,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using AvaloniaEdit;
+using AvaloniaEdit.Editing;
+using AvaloniaEdit.Highlighting;
 using OdevSistemi.Shared.Contracts;
 
 namespace OdevSistemi.StudentUI.Views;
@@ -18,6 +21,8 @@ public partial class MainWindow : Window
     // ---------- Zamanlayıcılar ----------
     private readonly DispatcherTimer _examTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _lobbyTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    // Final: kod editöründe her tuşta diske yazmamak için yedek 2 sn gecikmeyle alınır.
+    private readonly DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromSeconds(2) };
 
     // ---------- Durum ----------
     private bool _demo;
@@ -36,6 +41,10 @@ public partial class MainWindow : Window
     // Yeniden bağlanınca sunucu aktif sınavı tekrar yollar; bunlar tekrar açılmasın.
     private readonly HashSet<int> _finishedExamIds = new();
 
+    // Final: kod soruları için son "Çalıştır" sonuçları (soru değiştirip dönünce kaybolmasın)
+    private readonly Dictionary<int, RunResult> _runResults = new();
+    private bool _running;
+
     private List<ExamQuestion> Qs => _exam?.Questions ?? new List<ExamQuestion>();
 
     public MainWindow()
@@ -43,6 +52,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _examTimer.Tick += (_, _) => Tick();
+        _backupTimer.Tick += (_, _) => { _backupTimer.Stop(); SaveBackup(); };
         _lobbyTimer.Tick += (_, _) =>
             LobbyWait.Text = Fmt((int)(DateTime.Now - _lobbySince).TotalSeconds);
 
@@ -191,6 +201,7 @@ public partial class MainWindow : Window
         _exam = exam;
         _answers.Clear();
         _flags.Clear();
+        _runResults.Clear();
         _current = 0;
         _submitted = false;
         _timeUp = false;
@@ -350,6 +361,10 @@ public partial class MainWindow : Window
             foreach (var o in q.Options)
                 QArea.Children.Add(BuildOption(q, o));
         }
+        else if (q.IsCode)
+        {
+            BuildCodeArea(q);
+        }
         else
         {
             _answers.TryGetValue(q.Id, out var saved);
@@ -387,6 +402,292 @@ public partial class MainWindow : Window
         BtnPrev.IsEnabled = _current > 0;
         BtnNext.IsEnabled = _current < Qs.Count - 1;
         UpdateFlagButton();
+    }
+
+    // ---------- Final: kod sorusu (editör + örnek testler) ----------
+    private void BuildCodeArea(ExamQuestion q)
+    {
+        _answers.TryGetValue(q.Id, out var saved);
+        string starter = string.IsNullOrEmpty(q.StarterCode) ? ExamPackage.DefaultCTemplate : q.StarterCode;
+
+        var editor = new TextEditor
+        {
+            Text = saved ?? starter,
+            ShowLineNumbers = true,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
+            FontSize = 14,
+            Height = 360,
+            Padding = new Thickness(6),
+            Background = Brushes.White,
+            SyntaxHighlighting = HighlightingManager.Instance.GetDefinitionByExtension(".c")
+        };
+        editor.Options.ConvertTabsToSpaces = true;
+        editor.Options.IndentationSize = 4;
+
+        var editorBorder = new Border
+        {
+            BorderBrush = Brush.Parse("#E2E8F0"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            ClipToBounds = true,
+            MaxWidth = 800,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Child = editor
+        };
+
+        var info = new TextBlock
+        {
+            Text = "C dilinde yaz. Girdiyi scanf ile oku, sonucu printf ile yazdır.",
+            Foreground = Brush.Parse("Gray"),
+            FontSize = 13,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+
+        editor.TextChanged += (_, _) =>
+        {
+            var t = editor.Text ?? "";
+            // Şablon hiç değiştirilmediyse soru "boş" sayılır.
+            if (string.IsNullOrWhiteSpace(t) || t.Trim() == starter.Trim()) _answers.Remove(q.Id);
+            else _answers[q.Id] = t;
+            RenderNav();
+            UpdateProgress();
+            ScheduleBackup();
+        };
+
+        QArea.Children.Add(editorBorder);
+        QArea.Children.Add(info);
+
+        // ----- Çalıştır butonu + sonuç paneli -----
+        var runButton = new Button { Content = "▶  Derle ve Çalıştır", Classes = { "accent" } };
+        var runStatus = new TextBlock { Foreground = Brush.Parse("Gray"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        var resultPanel = new StackPanel { Spacing = 8, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 800, HorizontalAlignment = HorizontalAlignment.Stretch };
+
+        QArea.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            Margin = new Thickness(0, 12, 0, 0),
+            Children = { runButton, runStatus }
+        });
+        QArea.Children.Add(resultPanel);
+
+        if (_runResults.TryGetValue(q.Id, out var last))
+        {
+            RenderRunResult(resultPanel, last, editor);
+            runStatus.Text = RunSummary(last);
+        }
+
+        runButton.Click += async (_, _) =>
+        {
+            if (_running || _submitted) return;
+            _running = true;
+            runButton.IsEnabled = false;
+            runStatus.Text = "Derleniyor ve çalıştırılıyor…";
+            try
+            {
+                var r = await RunCodeAsync(q, editor.Text ?? "");
+                _runResults[q.Id] = r;
+                RenderRunResult(resultPanel, r, editor);
+                runStatus.Text = RunSummary(r);
+            }
+            catch (Exception ex)
+            {
+                runStatus.Text = "Çalıştırılamadı: " + ex.Message;
+            }
+            finally
+            {
+                await Task.Delay(1500);   // arka arkaya basılıp sunucu yorulmasın
+                _running = false;
+                runButton.IsEnabled = !_submitted;
+            }
+        };
+
+        // Örnek testler (sunucu gönderiyorsa)
+        if (q.SampleTests.Count > 0 || q.HiddenTestCount > 0)
+        {
+            QArea.Children.Add(new TextBlock
+            {
+                Text = "Örnek testler",
+                FontSize = 16,
+                FontWeight = FontWeight.Bold,
+                Margin = new Thickness(0, 18, 0, 8)
+            });
+
+            for (int i = 0; i < q.SampleTests.Count; i++)
+                QArea.Children.Add(BuildSampleTest(i + 1, q.SampleTests[i]));
+
+            QArea.Children.Add(new TextBlock
+                {
+                    Text = q.HiddenTestCount > 0
+                        ? $"Ayrıca {q.HiddenTestCount} gizli test var; gönderimden sonra çalıştırılır."
+                        : "Sınavı gönderdiğinde kodun gizli testlerle de denenir ve karmaşıklığı ölçülür.",
+                    Foreground = Brush.Parse("Gray"),
+                    FontSize = 13,
+                    Margin = new Thickness(0, 4, 0, 0)
+                });
+        }
+    }
+
+    /// "Çalıştır" isteğini yapar: demoda sahte sonuç, gerçek sınavda sunucudaki derleme motoru.
+    private async Task<RunResult> RunCodeAsync(ExamQuestion q, string code)
+    {
+        if (_demo) return await DemoCodeRunner.RunAsync(q, code);
+        return await _hub.RunCodeAsync(q.Id, code);
+    }
+
+    private static string RunSummary(RunResult r)
+    {
+        if (!r.Compiled && r.Errors.Count == 0) return "";
+        if (!r.Compiled) return $"{r.Errors.Count(e => !e.IsWarning)} derleme hatası";
+        if (r.Tests.Count == 0) return "Derlendi";
+        return $"{r.Tests.Count(t => t.Passed)} / {r.Tests.Count} örnek test geçti";
+    }
+
+    private void RenderRunResult(StackPanel panel, RunResult r, TextEditor editor)
+    {
+        panel.Children.Clear();
+
+        TextBlock Mono(string text) => new()
+        {
+            Text = string.IsNullOrEmpty(text) ? "(boş)" : text,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
+            FontSize = 13,
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        if (!string.IsNullOrEmpty(r.Message))
+            panel.Children.Add(new Border
+            {
+                Background = Brush.Parse("#FEF3C7"),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8),
+                Child = new TextBlock { Text = r.Message, Foreground = Brush.Parse("#92400E"), TextWrapping = TextWrapping.Wrap }
+            });
+
+        // Derleme hataları: tıklayınca editörde o satıra gider
+        if (!r.Compiled && (r.Errors.Count > 0 || !string.IsNullOrEmpty(r.RawCompilerOutput)))
+        {
+            panel.Children.Add(new TextBlock { Text = "Derleme hataları", FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#DC2626") });
+            foreach (var e in r.Errors)
+            {
+                var row = new Border
+                {
+                    Background = Brush.Parse(e.IsWarning ? "#FEF3C7" : "#FEE2E2"),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(12, 8),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Child = new TextBlock
+                    {
+                        Text = (e.Line > 0 ? $"Satır {e.Line}" + (e.Column > 0 ? $":{e.Column}" : "") + "  " : "") + e.Message,
+                        FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
+                        FontSize = 13,
+                        TextWrapping = TextWrapping.Wrap
+                    }
+                };
+                int line = e.Line;
+                row.PointerPressed += (_, _) => GoToLine(editor, line);
+                panel.Children.Add(row);
+            }
+            if (r.Errors.Count == 0 && !string.IsNullOrEmpty(r.RawCompilerOutput))
+                panel.Children.Add(new Border
+                {
+                    Background = Brush.Parse("#F1F5F9"),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(12),
+                    Child = Mono(r.RawCompilerOutput!)
+                });
+            return;
+        }
+
+        if (!r.Compiled) return;
+
+        // Test sonuçları
+        foreach (var t in r.Tests)
+        {
+            var body = new StackPanel { Spacing = 6 };
+            body.Children.Add(new TextBlock
+            {
+                Text = (t.Passed ? "✓  " : "✗  ") + $"Örnek {t.OrderNo} – " + (t.Passed ? "geçti" : "kaldı") + (t.TimeMs > 0 ? $"  ({t.TimeMs} ms)" : ""),
+                FontWeight = FontWeight.SemiBold,
+                Foreground = Brush.Parse(t.Passed ? "#166534" : "#991B1B")
+            });
+            if (!t.Passed)
+            {
+                if (!string.IsNullOrEmpty(t.Error))
+                    body.Children.Add(new TextBlock { Text = t.Error, Foreground = Brush.Parse("#991B1B") });
+                body.Children.Add(new TextBlock { Text = "Girdi", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                body.Children.Add(Mono(t.Input));
+                body.Children.Add(new TextBlock { Text = "Beklenen çıktı", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                body.Children.Add(Mono(t.ExpectedOutput));
+                body.Children.Add(new TextBlock { Text = "Senin çıktın", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                body.Children.Add(Mono(t.ActualOutput));
+            }
+            panel.Children.Add(new Border
+            {
+                Background = Brush.Parse(t.Passed ? "#DCFCE7" : "#FEE2E2"),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8),
+                Child = body
+            });
+        }
+    }
+
+    private static void GoToLine(TextEditor editor, int line)
+    {
+        if (line < 1 || line > editor.Document.LineCount) return;
+        editor.TextArea.Caret.Line = line;
+        editor.TextArea.Caret.Column = 1;
+        editor.ScrollToLine(line);
+        editor.TextArea.Focus();
+    }
+
+    private static Border BuildSampleTest(int no, SampleTest t)
+    {
+        TextBlock Mono(string text) => new()
+        {
+            Text = string.IsNullOrEmpty(text) ? "(boş)" : text,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
+            FontSize = 13,
+            TextWrapping = TextWrapping.Wrap
+        };
+        TextBlock Label(string text) => new()
+        {
+            Text = text,
+            Foreground = Brush.Parse("Gray"),
+            FontSize = 12,
+            Margin = new Thickness(0, 0, 0, 4)
+        };
+
+        var input = new StackPanel { Children = { Label("Girdi"), Mono(t.Input) } };
+        var output = new StackPanel { Children = { Label("Beklenen çıktı"), Mono(t.ExpectedOutput) } };
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,16,*") };
+        Grid.SetColumn(input, 0);
+        Grid.SetColumn(output, 2);
+        grid.Children.Add(input);
+        grid.Children.Add(output);
+
+        return new Border
+        {
+            Background = Brush.Parse("#F1F5F9"),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            Margin = new Thickness(0, 0, 0, 8),
+            MaxWidth = 800,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Child = new StackPanel
+            {
+                Spacing = 8,
+                Children = { new TextBlock { Text = $"Örnek {no}", FontWeight = FontWeight.SemiBold }, grid }
+            }
+        };
+    }
+
+    /// Yedeği hemen değil, yazma durduktan 2 sn sonra al.
+    private void ScheduleBackup()
+    {
+        _backupTimer.Stop();
+        _backupTimer.Start();
     }
 
     private Border BuildOption(ExamQuestion q, ExamOption o)
@@ -450,7 +751,7 @@ public partial class MainWindow : Window
     private void UpdateProgress() =>
         ExamProgress.Text = $"{_answers.Count} / {Qs.Count} soru cevaplandı";
 
-    // ---------- Önceki / Sonraki / İşaretle ---------
+    // ---------- Önceki / Sonraki / İşaretle ----------
     private void OnPrev(object? sender, RoutedEventArgs e) => GoTo(_current - 1);
     private void OnNext(object? sender, RoutedEventArgs e) => GoTo(_current + 1);
 
@@ -475,7 +776,7 @@ public partial class MainWindow : Window
     {
         base.OnKeyDown(e);
         if (e.Handled || _exam is null || _submitted || !ExamPanel.IsVisible || ModalOverlay.IsVisible) return;
-        if (FocusManager?.GetFocusedElement() is TextBox) return;
+        if (FocusManager?.GetFocusedElement() is TextBox or TextArea) return;   // yazı kutusu / kod editörü
 
         if (e.Key == Key.Right) GoTo(_current + 1);
         else if (e.Key == Key.Left) GoTo(_current - 1);
@@ -511,6 +812,7 @@ public partial class MainWindow : Window
         _submitted = true;
         _timeUp = timeUp;
         _examTimer.Stop();
+        _backupTimer.Stop();
         ModalOverlay.IsVisible = false;
         BtnFinish.IsEnabled = false;
 
@@ -565,6 +867,8 @@ public partial class MainWindow : Window
                 : "Cevapların eğitmene ulaştı. Artık bu pencereyi kapatabilirsin.";
             if (AppConfig.ShowScore && !alreadySent && res?.Score is double score && res.MaxScore is double max)
                 text += $" Puanın: {score:0.##} / {max:0.##}";
+            else if (!alreadySent && !_demo && res is { Score: null } && !string.IsNullOrEmpty(res.Message))
+                text = res.Message;   // ör. "Kod sorularınız değerlendiriliyor; puanınız birkaç dakika içinde kesinleşecek."
 
             SetDone(_timeUp ? "time" : "ok",
                     _timeUp ? "Süre doldu, cevapların gönderildi" : "Sınavınız gönderildi",
@@ -638,6 +942,16 @@ public partial class MainWindow : Window
             Text = text,
             Points = points
         };
+        ExamQuestion Code(int id, string text, double points, string starter, params (string In, string Out)[] samples) => new()
+        {
+            Id = id,
+            Type = "Code",
+            Text = text,
+            Points = points,
+            StarterCode = starter,
+            SampleTests = samples.Select(s => new SampleTest { Input = s.In, ExpectedOutput = s.Out }).ToList(),
+            HiddenTestCount = 3
+        };
 
         StartExam(new ExamPackage
         {
@@ -655,7 +969,10 @@ public partial class MainWindow : Window
                 Mc(7, "C dilinde bir değişkenin bellek adresini veren operatör hangisidir?", new[] { "*", "&", "->", "%" }, 5),
                 Classic(8, "WebSocket ile klasik HTTP isteği arasındaki farkı iki cümleyle açıkla.", 15),
                 Classic(9, "Bir sunucunun belirlenen sınav süresi bittikten sonra gelen cevapları reddetmesi neden gereklidir?", 15),
-                Classic(10, "O(n) ve O(n²) karmaşıklığa sahip iki algoritmayı kısaca karşılaştır. Girdi 10 kat büyürse çalışma süreleri yaklaşık kaç kat artar?", 20)
+                Classic(10, "O(n) ve O(n²) karmaşıklığa sahip iki algoritmayı kısaca karşılaştır. Girdi 10 kat büyürse çalışma süreleri yaklaşık kaç kat artar?", 20),
+                Code(11, "Klavyeden bir n sayısı okuyun ve 1'den n'e kadar olan sayıların toplamını yazdırın.", 30,
+                     "#include <stdio.h>\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    // kodunuzu buraya yazın\n    return 0;\n}\n",
+                     ("5", "15"), ("10", "55"))
             }
         });
     }

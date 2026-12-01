@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Http.Connections;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using OdevSistemi.Shared;
 using OdevSistemi.Shared.Contracts;
+using OdevSistemi.Shared.Dtos;
 
 namespace OdevSistemi.StudentUI;
 
@@ -81,6 +84,74 @@ public class ExamHubService
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Final: "Derle ve Çalıştır". Sunucu kodu derler ve SADECE örnek testleri çalıştırır (puanı etkilemez).
+    /// Sunucunun cevabı (CodeRunReportDto) ekranın kendi modeline (RunResult) çevrilir.
+    /// </summary>
+    public async Task<RunResult> RunCodeAsync(int questionId, string code)
+    {
+        var conn = _conn;
+        if (conn is null || conn.State != HubConnectionState.Connected)
+            return new RunResult { Message = "Sunucuya bağlı değilsin. Bağlantı gelince tekrar dene." };
+
+        try
+        {
+            CodeRunReportDto r = await conn.InvokeAsync<CodeRunReportDto>(HubMethods.RunCode, questionId, code);
+            return ToRunResult(r);
+        }
+        catch (HubException ex)
+        {
+            // Sunucunun HubException mesajı: "... HubException: Şu anda aktif bir sınav yok."
+            string msg = ex.Message;
+            int i = msg.LastIndexOf("HubException:", StringComparison.Ordinal);
+            if (i >= 0) msg = msg[(i + "HubException:".Length)..].Trim();
+            return new RunResult { Message = msg };
+        }
+        catch (Exception)
+        {
+            return new RunResult { Message = "Kod çalıştırılamadı. Bağlantını kontrol edip tekrar dene." };
+        }
+    }
+
+    // gcc satırı: "C:\...\main.c:4:23: error: expected ';' before '}' token"
+    private static readonly Regex GccLine = new(@"^.*?:(\d+):(\d+):\s*(fatal error|error|warning):\s*(.*)$", RegexOptions.Compiled);
+
+    private static RunResult ToRunResult(CodeRunReportDto r)
+    {
+        var errors = new List<CompileError>();
+        foreach (string line in (r.CompileOutput ?? "").Split('\n'))
+        {
+            Match m = GccLine.Match(line.TrimEnd('\r'));
+            if (!m.Success) continue;
+            errors.Add(new CompileError
+            {
+                Line = int.Parse(m.Groups[1].Value),
+                Column = int.Parse(m.Groups[2].Value),
+                Message = m.Groups[4].Value.Trim(),
+                IsWarning = m.Groups[3].Value == "warning"
+            });
+        }
+
+        return new RunResult
+        {
+            Compiled = r.Compiled,
+            // Derleme başarısızsa sadece hatalar listelensin (uyarılar kalabalık yapmasın)
+            Errors = r.Compiled ? errors : errors.Where(e => !e.IsWarning).ToList(),
+            RawCompilerOutput = string.IsNullOrWhiteSpace(r.CompileOutput) ? null : r.CompileOutput,
+            Tests = r.Tests.Select(t => new TestRun
+            {
+                OrderNo = t.OrderNo,
+                Passed = t.Passed,
+                Input = t.Input ?? "",
+                ExpectedOutput = t.ExpectedOutput ?? "",
+                ActualOutput = t.ActualOutput ?? "",
+                TimeMs = (int)Math.Round(t.CpuMs),
+                Error = t.Passed ? null : t.Message      // "Yanlış çıktı", "Süre aşıldı (2 sn)"...
+            }).ToList(),
+            Message = r.Compiled && r.TotalTests == 0 ? "Derlendi. Bu soruda örnek test yok." : null
+        };
     }
 
     public async Task DisconnectAsync()
