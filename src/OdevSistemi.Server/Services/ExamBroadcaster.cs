@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OdevSistemi.Server.Data;
 using OdevSistemi.Server.Entities;
 using OdevSistemi.Server.Hubs;
+using OdevSistemi.Shared;
 using OdevSistemi.Shared.Contracts;
 
 namespace OdevSistemi.Server.Services;
@@ -25,7 +26,7 @@ public class ExamBroadcaster
             throw new InvalidOperationException("Şu anda devam eden bir sınav var. Önce onu bitirin.");
 
         Exam exam = await _db.Exams
-            .Include(e => e.Questions).ThenInclude(eq => eq.Question)
+            .Include(e => e.Questions).ThenInclude(eq => eq.Question!).ThenInclude(q => q.TestCases)
             .FirstOrDefaultAsync(e => e.Id == examId)
             ?? throw new InvalidOperationException("Sınav bulunamadı.");
 
@@ -49,7 +50,18 @@ public class ExamBroadcaster
                 eq.Question.Type,
                 eq.Question.Options.Count > 0 ? eq.Question.Options.ToList() : null,
                 eq.Points,              // puan sınava özel
-                eq.OrderNo))
+                eq.OrderNo)
+            {
+                // Final: kod sorularında başlangıç kodu ve SADECE örnek testler gider (gizli testler gitmez).
+                StarterCode = eq.Question.Type == QuestionType.Code ? eq.Question.StarterCode : null,
+                SampleTests = eq.Question.Type == QuestionType.Code
+                    ? eq.Question.TestCases
+                        .Where(t => t.IsSample)
+                        .OrderBy(t => t.OrderNo)
+                        .Select(t => new SampleTestDto(t.OrderNo, t.Input, t.ExpectedOutput))
+                        .ToList()
+                    : null
+            })
             .ToList();
 
         var payload = new StudentExamDto(exam.Id, exam.Title, start, end, questions);
@@ -75,3 +87,4 @@ public class ExamBroadcaster
 }
     }
 }
+
