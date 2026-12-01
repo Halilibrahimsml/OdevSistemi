@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using OdevSistemi.Server.Services;
 using OdevSistemi.Server.Services.CodeEngine;
+using OdevSistemi.Shared;
 using OdevSistemi.Shared.Contracts;
+using OdevSistemi.Shared.Dtos;
 
 namespace OdevSistemi.Server.Hubs;
 
@@ -22,10 +24,12 @@ public class ExamHub : Hub
     private readonly GradingService _grading;
     private readonly SubmissionLogger _logger;
     private readonly CodeGradingQueue _codeQueue;
+    private readonly TestRunner _testRunner;
 
-    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger, CodeGradingQueue codeQueue)
+    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger,
+                   CodeGradingQueue codeQueue, TestRunner testRunner)
     {
-        _session = session; _grading = grading; _logger = logger; _codeQueue = codeQueue;
+        _session = session; _grading = grading; _logger = logger; _codeQueue = codeQueue; _testRunner = testRunner;
     }
 
     private string? ClientIp => Context.GetHttpContext()?.Connection.RemoteIpAddress?.MapToIPv4().ToString();
@@ -108,6 +112,29 @@ public class ExamHub : Hub
             await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} Sebep={ex.Message}");
             return new SubmitResultDto(false, ex.Message);
         }
+    }
+
+    // ---------- Final İster 2-3: sınav sırasında "Derle ve Çalıştır" ----------
+    // Öğrencinin kodunu derler ve SADECE örnek testlerle çalıştırır. Puanı etkilemez.
+    // Gizli testler burada çalıştırılmaz: öğrenci deneme yanılmayla gizli testleri tahmin edemesin.
+    // SignalR aynı bağlantıdan gelen çağrıları sırayla işlediği için bir öğrenci aynı anda tek derleme yapabilir.
+    public async Task<CodeRunReportDto> RunCode(int questionId, string code)
+    {
+        var me = _session.GetStudent(Context.ConnectionId)
+                 ?? throw new HubException("Önce giriş yapmalısınız.");
+
+        StudentExamDto? active = _session.ActivePayload;
+        if (active is null || DateTime.UtcNow > active.EndUtc)
+            throw new HubException("Şu anda aktif bir sınav yok.");
+
+        StudentQuestionDto? question = active.Questions.FirstOrDefault(q => q.Id == questionId);
+        if (question is null || question.Type != QuestionType.Code)
+            throw new HubException("Bu soru aktif sınavda bir kod sorusu değil.");
+
+        IEnumerable<TestInput> samples = (question.SampleTests ?? new List<SampleTestDto>())
+            .Select(t => new TestInput(t.OrderNo, t.Input, t.ExpectedOutput, IsSample: true));
+
+        return await _testRunner.CompileAndTestAsync(code ?? "", samples, Context.ConnectionAborted);
     }
 
     // ---------- Kopma yönetimi ----------
