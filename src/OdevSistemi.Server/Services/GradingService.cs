@@ -2,11 +2,16 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using OdevSistemi.Server.Data;
 using OdevSistemi.Server.Entities;
+using OdevSistemi.Shared;
 using OdevSistemi.Shared.Contracts;
 
 namespace OdevSistemi.Server.Services;
 
-/// <summary>Vize İsteri 7: cevap anahtarına göre anında puanlama + veritabanına yazma.</summary>
+/// <summary>
+/// Vize İsteri 7: cevap anahtarına göre anında puanlama + veritabanına yazma.
+/// Final: kod soruları burada puanlanmaz; "değerlendirme bekliyor" olarak kaydedilir ve
+/// arka planda CodeGradingWorker tarafından puanlanır (öğrenci beklemesin diye).
+/// </summary>
 public class GradingService
 {
     private readonly AppDbContext _db;
@@ -15,7 +20,8 @@ public class GradingService
     public GradingService(AppDbContext db) => _db = db;
 
     /// <param name="studentName">Artık veritabanına yazılmıyor (öğrenci bilgisi Users tablosunda). Uyumluluk için duruyor.</param>
-    public async Task<(Submission sub, GradingResult result)> GradeAndSave(
+    /// <returns>CodePending: gönderimde arka planda değerlendirilecek kod cevabı var mı.</returns>
+    public async Task<(Submission Sub, GradingResult Result, bool CodePending)> GradeAndSave(
         SubmitExamDto dto, int studentId, string studentName, string? ip)
     {
         // Aynı öğrenci aynı sınavı iki kez gönderemesin
@@ -25,7 +31,7 @@ public class GradingService
         // Sınavdaki sorular, sırasıyla ve bu sınavdaki puanlarıyla
         List<ExamQuestion> items = await _db.ExamQuestions
             .Where(eq => eq.ExamId == dto.ExamId)
-            .Include(eq => eq.Question)
+            .Include(eq => eq.Question!).ThenInclude(q => q.TestCases)
             .OrderBy(eq => eq.OrderNo)
             .AsNoTracking()
             .ToListAsync();
@@ -34,6 +40,40 @@ public class GradingService
         GradingResult result = Grade(items, answers);
 
         var answerMap = AnswerMap(answers);
+        var questionById = items.ToDictionary(i => i.QuestionId, i => i.Question!);
+        bool codePending = false;
+
+        var subAnswers = result.Details.Select(d =>
+        {
+            var a = new SubmissionAnswer
+            {
+                QuestionId = d.QuestionId,
+                Answer = answerMap.GetValueOrDefault(d.QuestionId, ""),
+                IsCorrect = d.IsCorrect,
+                Points = d.Earned
+            };
+
+            Question q = questionById[d.QuestionId];
+            if (q.Type == QuestionType.Code)
+            {
+                if (string.IsNullOrWhiteSpace(a.Answer))
+                {
+                    // Boş kod cevabı: değerlendirmeye gerek yok, hemen 0.
+                    a.CompileSuccess = false;
+                    a.CompileOutput = "Cevap boş bırakıldı.";
+                    a.PassedTests = 0;
+                    a.TotalTests = q.TestCases.Count;
+                    a.TimeComplexityOk = false;
+                    a.SpaceComplexityOk = false;
+                }
+                else
+                {
+                    // CompileSuccess = null bırakılır: "arka planda değerlendirilecek" anlamına gelir.
+                    codePending = true;
+                }
+            }
+            return a;
+        }).ToList();
 
         var sub = new Submission
         {
@@ -44,18 +84,12 @@ public class GradingService
             Score = result.TotalScore,
             MaxScore = result.MaxScore,
             CorrectCount = result.Details.Count(d => d.IsCorrect),
-            Answers = result.Details.Select(d => new SubmissionAnswer
-            {
-                QuestionId = d.QuestionId,
-                Answer = answerMap.GetValueOrDefault(d.QuestionId, ""),
-                IsCorrect = d.IsCorrect,
-                Points = d.Earned
-            }).ToList()
+            Answers = subAnswers
         };
 
         _db.Submissions.Add(sub);
         await _db.SaveChangesAsync();
-        return (sub, result);
+        return (sub, result, codePending);
     }
 
     /// <summary>Saf puanlama fonksiyonu (DB'siz) — birim testi yazmak kolay olsun diye ayrı.</summary>
@@ -75,13 +109,13 @@ public class GradingService
 
             double earned = q.Type switch
             {
-                OdevSistemi.Shared.QuestionType.MultipleChoice => GradeMultipleChoice(q, points, given),
-                OdevSistemi.Shared.QuestionType.Classic => GradeClassic(q, points, given),
-                _ => 0
+                QuestionType.MultipleChoice => GradeMultipleChoice(q, points, given),
+                QuestionType.Classic => GradeClassic(q, points, given),
+                _ => 0   // Kod soruları arka planda CodeEvaluator ile puanlanır.
             };
 
             total += earned;
-            details.Add(new QuestionResult(q.Id, earned >= points, earned, points));
+            details.Add(new QuestionResult(q.Id, earned >= points && points > 0, earned, points));
         }
 
         return new GradingResult(Math.Round(total, 2), max, details);

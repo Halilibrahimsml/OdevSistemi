@@ -2,7 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using OdevSistemi.Server.Services;
+using OdevSistemi.Server.Services.CodeEngine;
+using OdevSistemi.Shared;
 using OdevSistemi.Shared.Contracts;
+using OdevSistemi.Shared.Dtos;
 
 namespace OdevSistemi.Server.Hubs;
 
@@ -20,10 +23,13 @@ public class ExamHub : Hub
     private readonly ExamSessionManager _session;
     private readonly GradingService _grading;
     private readonly SubmissionLogger _logger;
+    private readonly CodeGradingQueue _codeQueue;
+    private readonly TestRunner _testRunner;
 
-    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger)
+    public ExamHub(ExamSessionManager session, GradingService grading, SubmissionLogger logger,
+                   CodeGradingQueue codeQueue, TestRunner testRunner)
     {
-        _session = session; _grading = grading; _logger = logger;
+        _session = session; _grading = grading; _logger = logger; _codeQueue = codeQueue; _testRunner = testRunner;
     }
 
     private string? ClientIp => Context.GetHttpContext()?.Connection.RemoteIpAddress?.MapToIPv4().ToString();
@@ -82,13 +88,22 @@ public class ExamHub : Hub
 
         try
         {
-            var (sub, result) = await _grading.GradeAndSave(dto, me.StudentId, me.StudentName, ClientIp);
+            var (sub, result, codePending) = await _grading.GradeAndSave(dto, me.StudentId, me.StudentName, ClientIp);
             await _logger.LogAsync("SUBMIT",
-                $"Öğrenci={me.StudentId} ({me.StudentName}) Sınav={dto.ExamId} IP={ClientIp} Puan={result.TotalScore}/{result.MaxScore} KayıtId={sub.Id}");
+                $"Öğrenci={me.StudentId} ({me.StudentName}) Sınav={dto.ExamId} IP={ClientIp} Puan={result.TotalScore}/{result.MaxScore} KayıtId={sub.Id}" +
+                (codePending ? " KodDegerlendirmesi=Bekliyor" : ""));
 
             // Eğitmen ekranı canlı güncellensin
             await Clients.Group(InstructorsGroup).SendAsync(HubEvents.SubmissionReceived,
                 new SubmissionNoticeDto(me.StudentId, me.StudentName, dto.ExamId, result.TotalScore, result.MaxScore, sub.SubmittedAt));
+
+            if (codePending)
+            {
+                // Final: kod soruları arka planda derlenip test edilecek; öğrenci beklemesin.
+                _codeQueue.Enqueue(sub.Id);
+                return new SubmitResultDto(true,
+                    "Cevaplarınız alındı. Kod sorularınız değerlendiriliyor; toplam puanınız birkaç dakika içinde kesinleşecek.");
+            }
 
             return new SubmitResultDto(true, "Cevaplarınız alındı.", result.TotalScore, result.MaxScore);
         }
@@ -97,6 +112,29 @@ public class ExamHub : Hub
             await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} Sebep={ex.Message}");
             return new SubmitResultDto(false, ex.Message);
         }
+    }
+
+    // ---------- Final İster 2-3: sınav sırasında "Derle ve Çalıştır" ----------
+    // Öğrencinin kodunu derler ve SADECE örnek testlerle çalıştırır. Puanı etkilemez.
+    // Gizli testler burada çalıştırılmaz: öğrenci deneme yanılmayla gizli testleri tahmin edemesin.
+    // SignalR aynı bağlantıdan gelen çağrıları sırayla işlediği için bir öğrenci aynı anda tek derleme yapabilir.
+    public async Task<CodeRunReportDto> RunCode(int questionId, string code)
+    {
+        var me = _session.GetStudent(Context.ConnectionId)
+                 ?? throw new HubException("Önce giriş yapmalısınız.");
+
+        StudentExamDto? active = _session.ActivePayload;
+        if (active is null || DateTime.UtcNow > active.EndUtc)
+            throw new HubException("Şu anda aktif bir sınav yok.");
+
+        StudentQuestionDto? question = active.Questions.FirstOrDefault(q => q.Id == questionId);
+        if (question is null || question.Type != QuestionType.Code)
+            throw new HubException("Bu soru aktif sınavda bir kod sorusu değil.");
+
+        IEnumerable<TestInput> samples = (question.SampleTests ?? new List<SampleTestDto>())
+            .Select(t => new TestInput(t.OrderNo, t.Input, t.ExpectedOutput, IsSample: true));
+
+        return await _testRunner.CompileAndTestAsync(code ?? "", samples, Context.ConnectionAborted);
     }
 
     // ---------- Kopma yönetimi ----------

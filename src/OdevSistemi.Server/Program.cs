@@ -7,6 +7,7 @@ using OdevSistemi.Server.Data;
 using OdevSistemi.Server.Hubs;
 using OdevSistemi.Server.Services;
 using OdevSistemi.Shared;
+using OdevSistemi.Server.Services.CodeEngine;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,6 +72,16 @@ builder.Services.AddSingleton<ExamSessionManager>();  // bağlı öğrenciler + 
 builder.Services.AddSingleton<SubmissionLogger>();    // fiziksel .log dosyası
 builder.Services.AddScoped<GradingService>();
 builder.Services.AddScoped<ExamBroadcaster>();
+
+// ---- Final: kod değerlendirme motoru (derleme, çalıştırma, ölçüm) ----
+CodeRunnerOptions codeRunnerOptions = builder.Configuration.GetSection("CodeRunner").Get<CodeRunnerOptions>() ?? new CodeRunnerOptions();
+builder.Services.AddSingleton(codeRunnerOptions);
+builder.Services.AddSingleton<CodeRunner>();
+builder.Services.AddSingleton<TestRunner>();
+builder.Services.AddSingleton<ComplexityAnalyzer>();
+builder.Services.AddSingleton<CodeEvaluator>();
+builder.Services.AddSingleton<CodeGradingQueue>();
+builder.Services.AddHostedService<CodeGradingWorker>();
 
 var app = builder.Build();
 
