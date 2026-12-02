@@ -81,8 +81,11 @@ public sealed class CodeRunner
         //         (ör. 1..n toplamı) ve ölçülen karmaşıklık öğrencinin yazdığı algoritmayı yansıtmaz.
         // -static: program MSYS2 kütüphanelerine ihtiyaç duymadan tek başına çalışsın.
         // -lm   : math.h fonksiyonları (sqrt, pow...) için.
-        foreach (string arg in new[] { "main.c", "-o", exeName, "-std=c11", "-O0", "-Wall", "-static", "-lm" })
+                foreach (string arg in new[] { "main.c", "-o", exeName, "-std=c11", "-O0", "-Wall" })
             psi.ArgumentList.Add(arg);
+        if (OperatingSystem.IsWindows())
+            psi.ArgumentList.Add("-static");   // macOS'taki derleyici -static desteklemiyor
+        psi.ArgumentList.Add("-lm");
 
         using var process = new Process { StartInfo = psi };
         try
