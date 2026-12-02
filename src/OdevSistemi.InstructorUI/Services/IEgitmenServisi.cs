@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using OdevSistemi.InstructorUI.Models;
+using OdevSistemi.Shared.Dtos;
 
 namespace OdevSistemi.InstructorUI.Services;
 
@@ -20,6 +21,10 @@ public interface IEgitmenServisi
     Task<List<SinavSonucu>> SonuclariGetirAsync(int sinavId);
     Task<List<string>> LogDosyalariGetirAsync();
     Task<string> LogIcerigiGetirAsync(string dosyaAdi);
+        // Final: kod deneme ve raporlar
+    Task<KodDegerlendirmeYaniti> KodDegerlendirAsync(int soruId, string kod);
+    Task<ExamReportDto> SinavRaporuGetirAsync(int sinavId, string? sinif = null);
+    Task<StudentExamReportDto> OgrenciRaporuGetirAsync(int sinavId, int ogrenciId);
 }
 
 public static class Servis

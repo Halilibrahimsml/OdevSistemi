@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using CommunityToolkit.Mvvm.ComponentModel;
+using OdevSistemi.Shared;
 
 namespace OdevSistemi.InstructorUI.Models;
 
-public enum SoruTuru { CoktanSecmeli, Klasik }
+public enum SoruTuru { CoktanSecmeli, Klasik, Kod }
 
 public class Soru
 {
@@ -16,7 +18,46 @@ public class Soru
     public string? KlasikCevapAnahtari { get; set; }
     public int Puan { get; set; } = 10;
 
-    public string TurAdi => Tur == SoruTuru.CoktanSecmeli ? "Çoktan Seçmeli" : "Klasik";
+    // Final: kod sorusu alanları (sadece Tur = Kod iken kullanılır)
+    public string BaslangicKodu { get; set; } = "";
+    public ComplexityClass BeklenenZaman { get; set; } = ComplexityClass.ON;
+    public ComplexityClass BeklenenBellek { get; set; } = ComplexityClass.O1;
+    public ComplexityInputKind KarmasiklikGirdisi { get; set; } = ComplexityInputKind.Number;
+    public int TestAgirligi { get; set; } = 70;
+    public int KarmasiklikAgirligi { get; set; } = 30;
+    public List<TestSenaryosu> Testler { get; set; } = new();
+
+    public string TurAdi => Tur switch
+    {
+        SoruTuru.CoktanSecmeli => "Çoktan Seçmeli",
+        SoruTuru.Klasik => "Klasik",
+        _ => "Kod (C)"
+    };
+}
+
+// Kod sorusunun bir test senaryosu. Formda düzenlenirken liste anında güncellensin diye ObservableObject.
+public partial class TestSenaryosu : ObservableObject
+{
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Ozet))]
+    private string _girdi = "";
+
+    [ObservableProperty]
+    private string _beklenenCikti = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Ozet))]
+    private bool _ornek;
+
+    public string Ozet
+    {
+        get
+        {
+            var ilkSatir = Girdi.Split('\n')[0].Trim();
+            if (ilkSatir.Length > 25) ilkSatir = ilkSatir[..25] + "...";
+            return $"{(Ornek ? "Örnek" : "Gizli")}  •  girdi: {(ilkSatir == "" ? "(boş)" : ilkSatir)}";
+        }
+    }
 }
 
 public class SinavSorusu

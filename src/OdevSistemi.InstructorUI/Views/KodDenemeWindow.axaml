@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="OdevSistemi.InstructorUI.Views.KodDenemeWindow"
+        Title="Çözümü Dene" Width="1100" Height="800"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="20">
+        <TextBlock x:Name="BaslikMetni" DockPanel.Dock="Top" FontSize="20" FontWeight="Bold"/>
+        <TextBlock x:Name="SoruMetni" DockPanel.Dock="Top" Foreground="Gray"
+                   TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+        <Grid ColumnDefinitions="*,16,*">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button x:Name="DegerlendirButonu" Classes="accent"
+                            Content="Derle, Test Et ve Ölç" Click="Degerlendir_Click"/>
+                    <Button Content="Kapat" Click="Kapat_Click"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Çözüm kodu" Margin="0,0,0,4"/>
+                <TextBox x:Name="KodKutusu" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                         FontFamily="Menlo, Consolas, monospace"/>
+            </DockPanel>
+
+            <ScrollViewer Grid.Column="2">
+                <StackPanel Spacing="8" Margin="0,0,12,0">
+                    <TextBlock x:Name="DurumMetni" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Text="Çözümünüzü yazıp butona basın. Kod, öğrenci gönderimindeki değerlendirmenin aynısıyla puanlanır."/>
+                    <TextBlock x:Name="PuanMetni" FontSize="18" FontWeight="Bold"/>
+                    <TextBox x:Name="DerlemeCiktisi" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"
+                             FontFamily="Menlo, Consolas, monospace" IsVisible="False"/>
+
+                    <TextBlock Text="Test sonuçları" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                    <DataGrid x:Name="TestTablosu" IsReadOnly="True" AutoGenerateColumns="False"
+                              Height="220" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="#"          Binding="{Binding OrderNo}"        Width="40"/>
+                            <DataGridTextColumn Header="Sonuç"      Binding="{Binding Message}"        Width="140"/>
+                            <DataGridTextColumn Header="Girdi"      Binding="{Binding Input}"          Width="*"/>
+                            <DataGridTextColumn Header="Beklenen"   Binding="{Binding ExpectedOutput}" Width="*"/>
+                            <DataGridTextColumn Header="Çıktı"      Binding="{Binding ActualOutput}"   Width="*"/>
+                            <DataGridTextColumn Header="Süre (ms)"  Binding="{Binding CpuMs, StringFormat='{}{0:0.#}'}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock Text="Karmaşıklık" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="ZamanMetni" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="BellekMetni" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="NotMetni" TextWrapping="Wrap" Foreground="Gray" FontSize="12"/>
+                    <DataGrid x:Name="OlcumTablosu" IsReadOnly="True" AutoGenerateColumns="False"
+                              Height="200" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Girdi boyutu (n)"  Binding="{Binding N}"        Width="*"/>
+                            <DataGridTextColumn Header="İşlemci süresi (ms)" Binding="{Binding CpuMs, StringFormat='{}{0:0.##}'}" Width="*"/>
+                            <DataGridTextColumn Header="En yüksek bellek (KB)" Binding="{Binding MemoryKb}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
             "soru"  => new SoruBankasiView(),
             "sinav" => new SinavOlusturView(),
             "sonuc" => new SonuclarView(),
+            "rapor" => new RaporlarView(),
             "log"   => new LogView(),
             _ => null
         };

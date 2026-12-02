@@ -20,7 +20,7 @@ public class ApiEgitmenServisi : IEgitmenServisi
 
     public ApiEgitmenServisi(string sunucuAdresi)
     {
-        _http = new HttpClient { BaseAddress = new Uri(sunucuAdresi), Timeout = TimeSpan.FromSeconds(10) };
+        _http = new HttpClient { BaseAddress = new Uri(sunucuAdresi), Timeout = TimeSpan.FromMinutes(2) };
     }
 
     public async Task<bool> GirisYapAsync(string kullaniciAdi, string sifre)
@@ -148,7 +148,31 @@ public class ApiEgitmenServisi : IEgitmenServisi
         var satirlar = await GetAsync<string[]>($"api/logs/{Uri.EscapeDataString(dosyaAdi)}");
         return string.Join(Environment.NewLine, satirlar);
     }
+        // ---------------- Final: kod deneme ve raporlar ----------------
 
+    public async Task<KodDegerlendirmeYaniti> KodDegerlendirAsync(int soruId, string kod)
+    {
+        var yanit = await _http.PostAsJsonAsync($"api/code/evaluate/{soruId}", new { code = SatirSonu(kod) });
+        await HataVarsaFirlat(yanit);
+        return await yanit.Content.ReadFromJsonAsync<KodDegerlendirmeYaniti>()
+               ?? throw new Exception("Sunucudan boş cevap geldi.");
+    }
+
+    public async Task<ExamReportDto> SinavRaporuGetirAsync(int sinavId, string? sinif = null)
+    {
+        var adres = $"api/reports/exams/{sinavId}" +
+                    (sinif is null ? "" : $"?className={Uri.EscapeDataString(sinif)}");
+        var rapor = await GetAsync<ExamReportDto>(adres);
+        foreach (var o in rapor.Students) o.SubmittedAt = YerelSaat(o.SubmittedAt);
+        return rapor;
+    }
+
+    public async Task<StudentExamReportDto> OgrenciRaporuGetirAsync(int sinavId, int ogrenciId)
+    {
+        var rapor = await GetAsync<StudentExamReportDto>($"api/reports/exams/{sinavId}/students/{ogrenciId}");
+        rapor.Student.SubmittedAt = YerelSaat(rapor.Student.SubmittedAt);
+        return rapor;
+    }
     // ---------------- Yardımcılar ----------------
 
     private async Task<T> GetAsync<T>(string adres)
@@ -182,33 +206,95 @@ public class ApiEgitmenServisi : IEgitmenServisi
     private static DateTime YerelSaat(DateTime t) =>
         t.Kind == DateTimeKind.Local ? t : DateTime.SpecifyKind(t, DateTimeKind.Utc).ToLocalTime();
 
-    private static Soru SoruyaCevir(QuestionDto q)
+        private static Soru SoruyaCevir(QuestionDto q)
     {
-        bool coktanSecmeli = q.Type == QuestionType.MultipleChoice;
-        return new Soru
+        var soru = new Soru
         {
             Id = q.Id,
             Metin = q.Text,
             Kategori = q.Category,
-            Tur = coktanSecmeli ? SoruTuru.CoktanSecmeli : SoruTuru.Klasik,
-            Secenekler = q.Options,
-            DogruSecenekIndex = coktanSecmeli && int.TryParse(q.CorrectAnswer, out var i) ? i : -1,
-            KlasikCevapAnahtari = coktanSecmeli ? null : q.CorrectAnswer,
-            Puan = (int)Math.Round(q.DefaultPoints)
+            Puan = (int)Math.Round(q.DefaultPoints),
+            Tur = q.Type switch
+            {
+                QuestionType.MultipleChoice => SoruTuru.CoktanSecmeli,
+                QuestionType.Classic => SoruTuru.Klasik,
+                _ => SoruTuru.Kod
+            }
         };
+
+        switch (soru.Tur)
+        {
+            case SoruTuru.CoktanSecmeli:
+                soru.Secenekler = q.Options;
+                soru.DogruSecenekIndex = int.TryParse(q.CorrectAnswer, out var i) ? i : -1;
+                break;
+
+            case SoruTuru.Klasik:
+                soru.KlasikCevapAnahtari = q.CorrectAnswer;
+                break;
+
+            case SoruTuru.Kod:
+                soru.BaslangicKodu = q.StarterCode;
+                soru.BeklenenZaman = q.ExpectedTimeComplexity;
+                soru.BeklenenBellek = q.ExpectedSpaceComplexity;
+                soru.KarmasiklikGirdisi = q.ComplexityInput;
+                soru.TestAgirligi = q.TestWeight;
+                soru.KarmasiklikAgirligi = q.ComplexityWeight;
+                soru.Testler = q.TestCases
+                    .OrderBy(t => t.OrderNo)
+                    .Select(t => new TestSenaryosu { Girdi = t.Input, BeklenenCikti = t.ExpectedOutput, Ornek = t.IsSample })
+                    .ToList();
+                break;
+        }
+        return soru;
     }
 
     private static QuestionSaveRequest IstegeCevir(Soru s)
     {
-        bool coktanSecmeli = s.Tur == SoruTuru.CoktanSecmeli;
-        return new QuestionSaveRequest
+        var istek = new QuestionSaveRequest
         {
-            Type = coktanSecmeli ? QuestionType.MultipleChoice : QuestionType.Classic,
+            Type = s.Tur switch
+            {
+                SoruTuru.CoktanSecmeli => QuestionType.MultipleChoice,
+                SoruTuru.Klasik => QuestionType.Classic,
+                _ => QuestionType.Code
+            },
             Category = s.Kategori,
             Text = s.Metin,
-            Options = coktanSecmeli ? s.Secenekler : new List<string>(),
-            CorrectAnswer = coktanSecmeli ? s.DogruSecenekIndex.ToString() : s.KlasikCevapAnahtari ?? "",
             DefaultPoints = s.Puan
         };
+
+        switch (s.Tur)
+        {
+            case SoruTuru.CoktanSecmeli:
+                istek.Options = s.Secenekler;
+                istek.CorrectAnswer = s.DogruSecenekIndex.ToString();
+                break;
+
+            case SoruTuru.Klasik:
+                istek.CorrectAnswer = s.KlasikCevapAnahtari ?? "";
+                break;
+
+            case SoruTuru.Kod:
+                istek.StarterCode = SatirSonu(s.BaslangicKodu);
+                istek.ExpectedTimeComplexity = s.BeklenenZaman;
+                istek.ExpectedSpaceComplexity = s.BeklenenBellek;
+                istek.ComplexityInput = s.KarmasiklikGirdisi;
+                istek.TestWeight = s.TestAgirligi;
+                istek.ComplexityWeight = s.KarmasiklikAgirligi;
+                istek.TestCases = s.Testler
+                    .Select(t => new TestCaseSaveRequest
+                    {
+                        Input = SatirSonu(t.Girdi),
+                        ExpectedOutput = SatirSonu(t.BeklenenCikti),
+                        IsSample = t.Ornek
+                    })
+                    .ToList();
+                break;
+        }
+        return istek;
     }
+
+    // Windows'ta metin kutuları satır sonunu "\r\n" yazar; sunucuya hep "\n" gitsin
+    private static string SatirSonu(string metin) => metin.Replace("\r\n", "\n");
 }
