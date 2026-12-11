@@ -44,6 +44,10 @@ public class ExamHubService
             })
             .Build();
 
+        // Final: "Derle ve Çalıştır" birkaç saniye sürebilir; bu sırada bağlantı
+        // zaman aşımına düşüp "kopmuş" sayılmasın (varsayılan 30 sn).
+        conn.ServerTimeout = TimeSpan.FromMinutes(2);
+
         // Sunucu -> öğrenci: sınav paketi (doğru cevaplar sunucuda çıkarılmış olarak gelir)
         conn.On<StudentExamDto>(HubEvents.ReceiveExam, dto => ExamReceived?.Invoke(ExamPackage.FromDto(dto)));
         // Sunucu -> öğrenci: eğitmen sınavı bitirdi (parametresiz)
