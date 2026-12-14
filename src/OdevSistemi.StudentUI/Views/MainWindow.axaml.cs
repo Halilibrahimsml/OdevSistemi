@@ -60,12 +60,17 @@ public partial class MainWindow : Window
         _hub.ExamReceived += exam => Dispatcher.UIThread.Post(() =>
         {
             if (_finishedExamIds.Contains(exam.ExamId)) return;   // zaten gönderildi, tekrar açma
+            CodePanel.IsVisible = false;
             StartExam(exam);
         });
         _hub.ExamEnded += () => Dispatcher.UIThread.Post(() =>
         {
+            CodePanel.IsVisible = false;
             if (_exam != null && !_submitted) _ = SubmitAsync(false);
         });
+        // Final (sınav kodu): sınav başladı, sorulardan önce kod isteniyor.
+        _hub.CodeRequired += title => Dispatcher.UIThread.Post(() => ShowCodePanel(title));
+        TxtCode.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await JoinExamAsync(); };
         _hub.StateChanged += state => Dispatcher.UIThread.Post(() => SetPill(state));
 
         TxtPass.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await LoginAsync(); };
@@ -175,8 +180,43 @@ public partial class MainWindow : Window
         Show(LobbyPanel);
     }
 
+    // =====================================================================
+    //  Final: sınav kodu
+    // =====================================================================
+    private void ShowCodePanel(string examTitle)
+    {
+        if (_exam != null && !_submitted) return;   // zaten sınavın içindeyiz
+
+        CodeTitle.Text = $"Sınav başladı: {examTitle}";
+        TxtCode.Text = "";
+        CodeError.Text = "";
+        BtnJoin.IsEnabled = true;
+        CodePanel.IsVisible = true;
+
+        // Önceki sınavın sonuç ekranındaysa lobiye al (giriş ekranındaysa giriş bitince lobi zaten açılır)
+        if (!LoginPanel.IsVisible && !LobbyPanel.IsVisible) EnterLobby();
+        TxtCode.Focus();
+    }
+
+    private async void OnJoinExam(object? sender, RoutedEventArgs e) => await JoinExamAsync();
+
+    private async Task JoinExamAsync()
+    {
+        string code = (TxtCode.Text ?? "").Trim();
+        if (code.Length == 0) { CodeError.Text = "Sınav kodunu yaz."; return; }
+
+        BtnJoin.IsEnabled = false;
+        CodeError.Text = "";
+        string error = await _hub.JoinExamAsync(code);
+        BtnJoin.IsEnabled = true;
+
+        if (error.Length > 0) { CodeError.Text = error; return; }
+        CodePanel.IsVisible = false;   // kod doğru: sorular ExamReceived ile gelir, sınav ekranı açılır
+    }
+
     private async void OnLogout(object? sender, RoutedEventArgs e)
     {
+        CodePanel.IsVisible = false;
         _lobbyTimer.Stop();
         await _hub.DisconnectAsync();
         _exam = null;

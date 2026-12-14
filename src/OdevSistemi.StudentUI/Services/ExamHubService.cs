@@ -21,6 +21,8 @@ public class ExamHubService
 
     public event Action<ExamPackage>? ExamReceived;
     public event Action? ExamEnded;
+    /// Final (sınav kodu): sınav başladı, sorulardan önce kod isteniyor. Parametre: sınav adı.
+    public event Action<string>? CodeRequired;
     ///"connected", "reconnecting" veya "closed"
     public event Action<string>? StateChanged;
 
@@ -52,6 +54,8 @@ public class ExamHubService
         conn.On<StudentExamDto>(HubEvents.ReceiveExam, dto => ExamReceived?.Invoke(ExamPackage.FromDto(dto)));
         // Sunucu -> öğrenci: eğitmen sınavı bitirdi (parametresiz)
         conn.On(HubEvents.ExamEnded, () => ExamEnded?.Invoke());
+        // Sunucu -> öğrenci: sınav başladı, önce sınav kodu girilmeli (Final)
+        conn.On<string>(HubEvents.ExamCodeRequired, title => CodeRequired?.Invoke(title));
 
         conn.Reconnecting += _ => { StateChanged?.Invoke("reconnecting"); return Task.CompletedTask; };
         conn.Reconnected += async _ =>
@@ -87,6 +91,25 @@ public class ExamHubService
         catch
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Final (sınav kodu): kodu sunucuya gönderir.
+    /// "" dönerse kod doğru (sorular ExamReceived ile gelir), dolu dönerse ekranda gösterilecek hata mesajıdır.
+    /// </summary>
+    public async Task<string> JoinExamAsync(string code)
+    {
+        var conn = _conn;
+        if (conn is null || conn.State != HubConnectionState.Connected)
+            return "Sunucuya bağlı değilsin. Bağlantı gelince tekrar dene.";
+        try
+        {
+            return await conn.InvokeAsync<string>(HubMethods.JoinExam, code) ?? "";
+        }
+        catch
+        {
+            return "Kod gönderilemedi. Bağlantını kontrol edip tekrar dene.";
         }
     }
 

@@ -11,6 +11,12 @@ public static class HubEvents      // Sunucu -> İstemci
     public const string ExamEnded = "ExamEnded";
     public const string StudentListChanged = "StudentListChanged";
     public const string SubmissionReceived = "SubmissionReceived";
+
+    /// <summary>
+    /// Final (sınav kodu): sınav başladı ama sorular henüz gönderilmedi. Parametre: (string examTitle).
+    /// Öğrenci eğitmenin ekranındaki kodu girip HubMethods.JoinExam'i çağırmalı.
+    /// </summary>
+    public const string ExamCodeRequired = "ExamCodeRequired";
 }
 
 public static class HubMethods     // İstemci -> Sunucu
@@ -24,6 +30,12 @@ public static class HubMethods     // İstemci -> Sunucu
     /// Dönüş: CodeRunReportDto (derleme çıktısı + ÖRNEK testlerin sonuçları). Puanı etkilemez.
     /// </summary>
     public const string RunCode = "RunCode";
+
+    /// <summary>
+    /// Final (sınav kodu): öğrenci sınav kodunu gönderir. Parametre: (string code).
+    /// Dönüş: "" ise kod doğru (sunucu ReceiveExam ile soruları yollar), dolu ise hata mesajı.
+    /// </summary>
+    public const string JoinExam = "JoinExam";
 }
 
 public static class ApiHeaders

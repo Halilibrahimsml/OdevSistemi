@@ -94,8 +94,20 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Text="Eğitmen sınavı başlatınca sorular bu ekranda kendiliğinden açılır. Bu pencereyi kapatma."
+        <TextBlock Text="Eğitmen sınavı başlatınca burada sınav kodu istenecek. Kodu girince sorular açılır. Bu pencereyi kapatma."
                    TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"/>
+
+        <!-- Final: sınav kodu (eğitmenin ekranındaki 6 haneli kod) -->
+        <Border x:Name="CodePanel" Classes="kart" IsVisible="False" MaxWidth="520" HorizontalAlignment="Left">
+          <StackPanel Spacing="10">
+            <TextBlock x:Name="CodeTitle" Text="Sınav başladı" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+            <TextBlock Text="Eğitmenin ekranındaki 6 haneli sınav kodunu yaz." TextWrapping="Wrap"/>
+            <TextBox x:Name="TxtCode" Watermark="Sınav kodu (ör. 482915)" MaxLength="6" FontSize="20"/>
+            <TextBlock x:Name="CodeError" Foreground="IndianRed" TextWrapping="Wrap"/>
+            <Button x:Name="BtnJoin" Classes="accent" Content="Sınava Gir" Click="OnJoinExam"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          </StackPanel>
+        </Border>
 
         <UniformGrid Columns="2" MaxWidth="520" HorizontalAlignment="Left" Margin="0,4,0,0">
           <Border Classes="kart" Margin="0,0,10,0">

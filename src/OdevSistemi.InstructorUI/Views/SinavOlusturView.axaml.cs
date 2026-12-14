@@ -142,8 +142,10 @@ public partial class SinavOlusturView : UserControl
                 }).ToList()
             });
 
-            await Servis.Aktif.SinavGonderAsync(sinav.Id);
-            DurumGoster($"'{ad}' sınavı {DateTime.Now:HH:mm} itibarıyla gönderildi. Süre: {sure} dk.", false);
+            string kod = await Servis.Aktif.SinavGonderAsync(sinav.Id);
+            DurumGoster($"'{ad}' sınavı {DateTime.Now:HH:mm} itibarıyla başlatıldı. Süre: {sure} dk.\n" +
+                        $"SINAV KODU: {kod}  (öğrenciler bu kodu girince sorular açılır)", false);
+            Diyalog.SinavKoduGoster(AnaPencere, kod, ad);   // büyük ekranda göster (projeksiyon için)
         }
         finally
         {

@@ -16,7 +16,7 @@ public interface IEgitmenServisi
     Task<Sinav> SinavOlusturAsync(Sinav sinav);
     Task<List<Sinav>> SinavlariGetirAsync();
     Task<List<BagliOgrenci>> BagliOgrencileriGetirAsync();
-    Task SinavGonderAsync(int sinavId);
+    Task<string> SinavGonderAsync(int sinavId);   // Final: donus = sinav kodu (ogrenciler bu kodla girer)
     Task SinavBitirAsync();
     Task<List<SinavSonucu>> SonuclariGetirAsync(int sinavId);
     Task<List<string>> LogDosyalariGetirAsync();

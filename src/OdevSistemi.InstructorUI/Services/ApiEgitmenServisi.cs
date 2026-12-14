@@ -121,8 +121,14 @@ public class ApiEgitmenServisi : IEgitmenServisi
         }).ToList();
     }
 
-    public async Task SinavGonderAsync(int sinavId) =>
-        await HataVarsaFirlat(await _http.PostAsync($"api/exam/{sinavId}/start", null));
+    // Final: sunucu sınavı başlatınca ürettiği sınav kodunu döndürür ("accessCode").
+    public async Task<string> SinavGonderAsync(int sinavId)
+    {
+        var yanit = await _http.PostAsync($"api/exam/{sinavId}/start", null);
+        await HataVarsaFirlat(yanit);
+        var govde = await yanit.Content.ReadFromJsonAsync<JsonElement>();
+        return govde.TryGetProperty("accessCode", out var kod) ? kod.GetString() ?? "" : "";
+    }
     public async Task SinavBitirAsync() =>
     await HataVarsaFirlat(await _http.PostAsync("api/exam/stop", null));
 
