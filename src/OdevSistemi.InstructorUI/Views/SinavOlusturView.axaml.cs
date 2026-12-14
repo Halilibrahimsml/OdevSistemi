@@ -87,7 +87,9 @@ public partial class SinavOlusturView : UserControl
     {
         var secili = _tumSorular.Where(s => s.Secili).ToList();
         int toplamPuan = secili.Sum(s => (int)(s.Puan ?? 0));
-        OzetMetni.Text = $"Seçili: {secili.Count} soru  •  Toplam {toplamPuan} puan";
+        OzetMetni.Text = $"Seçili: {secili.Count} soru  •  Toplam {toplamPuan} / 100 puan";
+        // Toplam 100'ü geçerse kırmızı görünsün
+        OzetMetni.Foreground = toplamPuan > 100 ? Brushes.IndianRed : Brushes.SeaGreen;
     }
 
     private async Task OgrencileriYenileAsync()
@@ -116,6 +118,10 @@ public partial class SinavOlusturView : UserControl
         if (secili.Count == 0) { DurumGoster("En az bir soru seçin.", true); return; }
         if (sure <= 0)         { DurumGoster("Geçerli bir süre girin.", true); return; }
         if (_bagliSayisi == 0) { DurumGoster("Şu an bağlı öğrenci yok.", true); return; }
+
+        // Sınavın toplam puanı 100'ü geçemez (sunucu da ayrıca kontrol ediyor)
+        int toplamPuan = secili.Sum(s => (int)(s.Puan ?? s.Soru.Puan));
+        if (toplamPuan > 100) { DurumGoster($"Sınavın toplam puanı 100'ü geçemez (şu an {toplamPuan}).", true); return; }
 
         var onay = await Diyalog.OnaylaAsync(AnaPencere,
             $"'{ad}' sınavı {secili.Count} soru ve {sure} dakika süreyle " +
