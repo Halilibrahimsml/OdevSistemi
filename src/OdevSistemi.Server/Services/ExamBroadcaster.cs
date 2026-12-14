@@ -65,10 +65,15 @@ public class ExamBroadcaster
             .ToList();
 
         var payload = new StudentExamDto(exam.Id, exam.Title, start, end, questions);
-        _session.StartExam(payload);
 
-        // "Students" grubundaki herkese tek çağrıda gönder 
-        await _hub.Clients.Group(ExamHub.StudentsGroup).SendAsync(HubEvents.ReceiveExam, payload);
+        // Final (sınav kodu): 6 haneli rastgele kod. RandomNumberGenerator tahmin edilemez sayı üretir
+        // (Random sınıfı tahmin edilebilir olduğu için güvenlikte kullanılmaz).
+        string accessCode = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        _session.StartExam(payload, accessCode);
+
+        // Sorular HEMEN gönderilmez: önce herkesten sınav kodu istenir.
+        // Kodu doğru giren öğrenciye sorular ExamHub.JoinExam içinde gönderilir.
+        await _hub.Clients.Group(ExamHub.StudentsGroup).SendAsync(HubEvents.ExamCodeRequired, exam.Title);
         return payload;
     }
 

@@ -29,7 +29,8 @@ public class ExamControlController : ControllerBase
         try
         {
             var payload = await _broadcaster.BroadcastExam(examId);
-            return Ok(new { payload.ExamId, payload.EndUtc, sentTo = _session.GetStudents().Count });
+            // Final: sınav kodu eğitmen ekranında gösterilsin diye cevapta döner.
+            return Ok(new { payload.ExamId, payload.EndUtc, sentTo = _session.GetStudents().Count, accessCode = _session.AccessCode });
         }
         catch (InvalidOperationException ex)
         {

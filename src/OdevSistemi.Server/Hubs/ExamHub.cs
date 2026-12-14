@@ -51,9 +51,38 @@ public class ExamHub : Hub
         await _logger.LogAsync("CONNECT", $"Öğrenci={studentId} ({studentName}) IP={s.Ip}");
         await Clients.Group(InstructorsGroup).SendAsync(HubEvents.StudentListChanged, _session.GetStudents());
 
-        // Sınav başladıktan sonra bağlanan / kopup geri gelen öğrenciye aktif sınavı gönder
+        // Sınav başladıktan sonra bağlanan / kopup geri gelen öğrenci:
+        // kodu daha önce doğru girdiyse sorular hemen gönderilir, girmediyse kod istenir.
         if (_session.ActivePayload is { } active && DateTime.UtcNow < active.EndUtc)
-            await Clients.Caller.SendAsync(HubEvents.ReceiveExam, active);
+        {
+            if (_session.IsVerified(studentId))
+                await Clients.Caller.SendAsync(HubEvents.ReceiveExam, active);
+            else
+                await Clients.Caller.SendAsync(HubEvents.ExamCodeRequired, active.Title);
+        }
+    }
+
+    // ---------- Final: sınav kodu ----------
+    // Öğrenci eğitmenin ekranındaki 6 haneli kodu girer. Doğruysa sorular SADECE bu öğrenciye gönderilir.
+    // Dönüş: "" = başarılı, dolu ise hata mesajı (ekranda gösterilir).
+    public async Task<string> JoinExam(string code)
+    {
+        var me = _session.GetStudent(Context.ConnectionId);
+        if (me is null) return "Önce giriş yapmalısınız.";
+
+        StudentExamDto? active = _session.ActivePayload;
+        if (active is null || DateTime.UtcNow > active.EndUtc) return "Şu anda aktif bir sınav yok.";
+
+        string? error = _session.VerifyCode(me.StudentId, code);
+        if (error is not null)
+        {
+            await _logger.LogAsync("BADCODE", $"Öğrenci={me.StudentId} ({me.StudentName}) IP={ClientIp} Sınav={active.ExamId}");
+            return error;
+        }
+
+        await _logger.LogAsync("JOIN", $"Öğrenci={me.StudentId} ({me.StudentName}) IP={ClientIp} Sınav={active.ExamId}");
+        await Clients.Caller.SendAsync(HubEvents.ReceiveExam, active);
+        return "";
     }
 
     // ---------- Eğitmen arayüzü bağlanınca çağırır ----------
@@ -78,6 +107,13 @@ public class ExamHub : Hub
         {
             await _logger.LogAsync("REJECTED", $"Kayıtsız bağlantı IP={ClientIp} Sınav={dto.ExamId}");
             return new SubmitResultDto(false, "Önce giriş yapmalısınız.");
+        }
+
+        // Final: sınav kodunu girmeyen öğrencinin cevabı kabul edilmez.
+        if (!_session.IsVerified(me.StudentId))
+        {
+            await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} IP={ClientIp} Sebep=Sınav kodu girilmedi");
+            return new SubmitResultDto(false, "Sınav kodunu girmeden cevap gönderemezsiniz.");
         }
 
         if (!_session.IsSubmissionAllowed(dto.ExamId, now, out var reason))
@@ -126,6 +162,8 @@ public class ExamHub : Hub
         StudentExamDto? active = _session.ActivePayload;
         if (active is null || DateTime.UtcNow > active.EndUtc)
             throw new HubException("Şu anda aktif bir sınav yok.");
+        if (!_session.IsVerified(me.StudentId))
+            throw new HubException("Önce sınav kodunu girmelisiniz.");
 
         StudentQuestionDto? question = active.Questions.FirstOrDefault(q => q.Id == questionId);
         if (question is null || question.Type != QuestionType.Code)
