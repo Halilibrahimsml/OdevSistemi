@@ -28,6 +28,7 @@ public class Question
     public string CorrectAnswer { get; set; } = "";      // çoktan seçmeli:Şıkkın numaraları "0","1"..  klasik: "printf|printf()"  kod: boş
     public double DefaultPoints { get; set; } = 10; //soru sınava eklenirken önerilen puan
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsDeleted { get; set; }   // silinen soru bankada görünmez ama eski sınav sonuçları bozulmaz
 
     // ===== Final: sadece kod sorularında (Type = Code) kullanılır =====
     public string StarterCode { get; set; } = "";                 // öğrencinin editöründe hazır gelen başlangıç kodu

@@ -33,7 +33,8 @@ public class QuestionsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<QuestionDto>>> GetAll([FromQuery] string? category, [FromQuery] string? search)
     {
-        IQueryable<Question> query = _db.Questions
+         IQueryable<Question> query = _db.Questions
+            .Where(q => !q.IsDeleted)   // silinmiş (arşivlenmiş) sorular görünmesin
             .AsNoTracking()
             .Include(q => q.TestCases);   // Final: testleri de getir
 
@@ -54,6 +55,7 @@ public class QuestionsController : ControllerBase
     public async Task<ActionResult<List<string>>> GetCategories()
     {
         return await _db.Questions
+            .Where(q => !q.IsDeleted)
             .Select(q => q.Category)
             .Distinct()
             .OrderBy(c => c)
@@ -126,8 +128,13 @@ public class QuestionsController : ControllerBase
 
         // Bir sınavda kullanılan soru silinemez, yoksa o sınav bozulur.
         bool usedInExam = await _db.ExamQuestions.AnyAsync(eq => eq.QuestionId == id);
-        if (usedInExam)
-            return Conflict(new { message = "Bu soru bir sınavda kullanılıyor. Önce sınavdan çıkarın." });
+                if (usedInExam)
+        {
+            // Sınavda kullanılmış soru tamamen silinmez, arşivlenir: bankadan kaybolur, eski sonuçlar bozulmaz.
+            question.IsDeleted = true;
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
 
         _db.Questions.Remove(question);   // test senaryoları Cascade ile otomatik silinir
         await _db.SaveChangesAsync();

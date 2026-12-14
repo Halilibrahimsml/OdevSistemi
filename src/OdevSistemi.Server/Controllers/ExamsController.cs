@@ -162,7 +162,7 @@ public class ExamsController : ControllerBase
         if (ids.Distinct().Count() != ids.Count)
             return ("Aynı soru sınava iki kez eklenemez.", empty);
 
-        var questions = await _db.Questions.Where(q => ids.Contains(q.Id)).ToDictionaryAsync(q => q.Id);
+        var questions = await _db.Questions.Where(q => ids.Contains(q.Id) && !q.IsDeleted).ToDictionaryAsync(q => q.Id);
         List<int> missing = ids.Where(id => !questions.ContainsKey(id)).ToList();
         if (missing.Count > 0)
             return ($"Soru bulunamadı (Id: {string.Join(", ", missing)}).", empty);
@@ -181,6 +181,11 @@ public class ExamsController : ControllerBase
                 Points = req.Points ?? questions[req.QuestionId].DefaultPoints
             });
         }
+
+        // Sınavın toplam puanı 100'ü geçemez (100'den az olabilir, hoca ayarlar)
+        double toplam = items.Sum(i => i.Points);
+        if (toplam > 100.001)
+            return ($"Sınavın toplam puanı 100'ü geçemez (şu an {toplam:0.##}). Soru puanlarını azaltın.", empty);
 
         return (null, items);
     }
