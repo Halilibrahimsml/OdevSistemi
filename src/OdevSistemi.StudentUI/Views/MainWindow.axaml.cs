@@ -231,10 +231,16 @@ public partial class MainWindow : Window
         if (_exam != null && !_submitted) return;   // devam eden sınav varken yenisini alma
 
         // Aynı sınavın yedeği varsa (uygulama kapanıp açıldıysa) kaldığı yerden devam et.
+        // Veritabanı sıfırlanınca sınav numaraları 1'den yeniden başlar; eski bir sınavın yedeği
+        // yeni sınava karışmasın diye numara + başlık + sorular + süre birlikte kontrol edilir.
         if (restore is null && !_demo)
         {
             var b = ExamBackup.Load(_userId);
-            if (b != null && b.ExamId == exam.ExamId) restore = b;
+            if (b != null)
+            {
+                if (IsBackupOf(b, exam)) restore = b;
+                else ExamBackup.Archive(_userId, b.ExamId);   // başka sınava ait: silme, kenara al
+            }
         }
 
         _lobbyTimer.Stop();
@@ -297,9 +303,27 @@ public partial class MainWindow : Window
         if (_demo) return false;
         var b = ExamBackup.Load(_userId);
         if (b is null) return false;
-        // Süre dolmuşsa StartExam içindeki ilk Tick cevapları otomatik göndermeyi dener.
+
+        // Süresi bitmiş eski bir sınavın yedeği: açma (açılırsa hemen boş/eski cevapla gönderilir).
+        // Yedek silinmez, kenara alınır; sunucu aktif sınav varsa onu zaten gönderecek.
+        if (b.EndAtUtc <= DateTime.UtcNow)
+        {
+            ExamBackup.Archive(_userId, b.ExamId);
+            return false;
+        }
+
         StartExam(b.Exam, b);
         return true;
+    }
+
+    /// Yedek gerçekten bu sınava mı ait? (numara, başlık, soru listesi aynı ve süresi bitmemiş)
+    private static bool IsBackupOf(ExamBackupData b, ExamPackage exam)
+    {
+        if (b.ExamId != exam.ExamId || b.Exam.Title != exam.Title) return false;
+        if (b.EndAtUtc <= DateTime.UtcNow) return false;
+        var a = b.Exam.Questions.Select(q => q.Id).OrderBy(i => i);
+        var c = exam.Questions.Select(q => q.Id).OrderBy(i => i);
+        return a.SequenceEqual(c);
     }
 
     private void Tick()
