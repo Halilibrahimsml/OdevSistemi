@@ -2,8 +2,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OdevSistemi.InstructorUI.App"
              RequestedThemeVariant="Light">
-    <Application.Styles>
-    <FluentTheme />
+  <Application.Styles>
+    <!-- Fluent kontrolleri vişne çürüğü vurgu rengiyle -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#7A1F3D" RegionColor="#F7F3F0"
+                               BaseHigh="#26191D" ErrorText="#B3261E"
+                               ListLow="#F6F0ED" ListMedium="#EDE4DF"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
-</Application.Styles>
+    <!-- Ortak tema (src/Ortak/Tema.axaml) en sonda: diğer temaların üstüne yazar -->
+    <StyleInclude Source="avares://OdevSistemi.InstructorUI/Tema.axaml"/>
+    <StyleInclude Source="avares://OdevSistemi.InstructorUI/TabloTema.axaml"/>
+  </Application.Styles>
 </Application>

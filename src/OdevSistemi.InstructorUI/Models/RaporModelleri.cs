@@ -150,6 +150,9 @@ public class CevapRaporSatiri
     public string Baslik { get; init; } = "";
     public string Metin { get; init; } = "";
     public string Sonuc { get; init; } = "";
+    /// Rapor penceresinde sonuç rozetinin rengi için (yeşil / kırmızı / nötr).
+    public bool SonucIyi { get; init; }
+    public bool SonucKotu { get; init; }
     public string CevapEtiketi { get; init; } = "";
     public string Cevap { get; init; } = "";
     public bool DogruCevapVar { get; init; }
@@ -176,6 +179,8 @@ public class CevapRaporSatiri
             Baslik = $"{a.OrderNo}. soru  •  {RaporBicim.TurAdi(a.Type)}  •  {a.EarnedPoints:0.##} / {a.MaxPoints:0.##} puan",
             Metin = a.Text,
             Sonuc = sonuc,
+            SonucIyi = sonuc.StartsWith("✓"),
+            SonucKotu = sonuc.StartsWith("✗"),
             CevapEtiketi = kod ? "Öğrencinin kodu" : "Öğrencinin cevabı",
             Cevap = bos ? "(boş)"
                   : a.Type == QuestionType.MultipleChoice && int.TryParse(a.Answer, out int sik)

@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using OdevSistemi.InstructorUI.Models;
+using OdevSistemi.Ortak;
 using OdevSistemi.InstructorUI.Services;
 
 namespace OdevSistemi.InstructorUI.Views;
@@ -89,7 +90,7 @@ public partial class SinavOlusturView : UserControl
         int toplamPuan = secili.Sum(s => (int)(s.Puan ?? 0));
         OzetMetni.Text = $"Seçili: {secili.Count} soru  •  Toplam {toplamPuan} / 100 puan";
         // Toplam 100'ü geçerse kırmızı görünsün
-        OzetMetni.Foreground = toplamPuan > 100 ? Brushes.IndianRed : Brushes.SeaGreen;
+        OzetMetni.Foreground = Renk.Al(toplamPuan > 100 ? "Hata" : "Basari");
     }
 
     private async Task OgrencileriYenileAsync()
@@ -156,7 +157,7 @@ public partial class SinavOlusturView : UserControl
     private void DurumGoster(string mesaj, bool hata)
     {
         DurumMetni.Text = mesaj;
-        DurumMetni.Foreground = hata ? Brushes.IndianRed : Brushes.SeaGreen;
+        DurumMetni.Foreground = Renk.Al(hata ? "Hata" : "Basari");
     }
 
     private async Task Calistir(Func<Task> islem)

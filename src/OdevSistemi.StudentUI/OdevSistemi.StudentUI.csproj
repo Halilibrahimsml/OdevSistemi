@@ -15,6 +15,11 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.*" />
   </ItemGroup>
   <ItemGroup>
+    <!-- İki panelin ortak teması (renkler, düğmeler, kartlar, tablolar) -->
+    <AvaloniaXaml Include="..\Ortak\Tema.axaml" Link="Tema.axaml" />
+    <Compile Include="..\Ortak\Renk.cs" Link="Renk.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\OdevSistemi.Shared\OdevSistemi.Shared.csproj" />
   </ItemGroup>
 </Project>

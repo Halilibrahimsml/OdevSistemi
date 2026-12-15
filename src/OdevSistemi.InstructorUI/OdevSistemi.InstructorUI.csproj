@@ -7,11 +7,17 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.*" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
-    <PackageReference Include="PdfPig" Version="0.1.*" />    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
+    <PackageReference Include="PdfPig" Version="0.1.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.*" />
     <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- İki panelin ortak teması (renkler, düğmeler, kartlar, tablolar) -->
+    <AvaloniaXaml Include="..\Ortak\Tema.axaml" Link="Tema.axaml" />
+    <Compile Include="..\Ortak\Renk.cs" Link="Renk.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OdevSistemi.Shared\OdevSistemi.Shared.csproj" />

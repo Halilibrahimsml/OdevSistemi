@@ -1,76 +1,61 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OdevSistemi.InstructorUI.Views.RaporlarView">
-    <UserControl.Styles>
-        <Style Selector="Border.kart">
-            <Setter Property="Background" Value="#F1F5F9"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="14"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
-        </Style>
-        <Style Selector="TextBlock.kartBaslik">
-            <Setter Property="Foreground" Value="Gray"/>
-            <Setter Property="FontSize" Value="12"/>
-        </Style>
-        <Style Selector="TextBlock.kartDeger">
-            <Setter Property="FontSize" Value="22"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-        </Style>
-    </UserControl.Styles>
-
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Raporlar" FontSize="24" FontWeight="Bold" Margin="0,0,0,12"/>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,22">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="Raporlar"/>
+                <TextBlock Classes="aciklama" Text="Öğrenci, sınıf ve soru bazında başarı analizi."/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
+                <ComboBox x:Name="SinavSecimi" Width="300" SelectionChanged="SinavSecimi_SelectionChanged"/>
+                <ComboBox x:Name="SinifSecimi" Width="160" SelectionChanged="SinifSecimi_SelectionChanged"/>
+                <Button Content="Yenile" Click="Yenile_Click"/>
+            </StackPanel>
+        </Grid>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-            <TextBlock Text="Sınav:" VerticalAlignment="Center"/>
-            <ComboBox x:Name="SinavSecimi" Width="340" SelectionChanged="SinavSecimi_SelectionChanged"/>
-            <TextBlock Text="Sınıf:" VerticalAlignment="Center" Margin="8,0,0,0"/>
-            <ComboBox x:Name="SinifSecimi" Width="180" SelectionChanged="SinifSecimi_SelectionChanged"/>
-            <Button Content="Yenile" Click="Yenile_Click"/>
-        </StackPanel>
-
-        <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,0,10">
-            <Border Classes="kart"><StackPanel>
+        <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,-12,14">
+            <Border Classes="kart istatistik"><StackPanel>
                 <TextBlock Classes="kartBaslik" Text="Teslim Eden"/>
                 <TextBlock Classes="kartDeger" x:Name="TeslimEden" Text="-"/>
             </StackPanel></Border>
-            <Border Classes="kart"><StackPanel>
+            <Border Classes="kart istatistik"><StackPanel>
                 <TextBlock Classes="kartBaslik" Text="Ortalama Puan"/>
                 <TextBlock Classes="kartDeger" x:Name="Ortalama" Text="-"/>
             </StackPanel></Border>
-            <Border Classes="kart"><StackPanel>
+            <Border Classes="kart istatistik"><StackPanel>
                 <TextBlock Classes="kartBaslik" Text="En Yüksek"/>
                 <TextBlock Classes="kartDeger" x:Name="EnYuksek" Text="-"/>
             </StackPanel></Border>
-            <Border Classes="kart"><StackPanel>
+            <Border Classes="kart istatistik"><StackPanel>
                 <TextBlock Classes="kartBaslik" Text="En Düşük"/>
                 <TextBlock Classes="kartDeger" x:Name="EnDusuk" Text="-"/>
             </StackPanel></Border>
-            <Border Classes="kart"><StackPanel>
+            <Border Classes="kart istatistik"><StackPanel>
                 <TextBlock Classes="kartBaslik" Text="Ortalama Başarı"/>
                 <TextBlock Classes="kartDeger" x:Name="Basari" Text="-"/>
             </StackPanel></Border>
         </UniformGrid>
 
-        <TextBlock x:Name="KodOzeti" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"/>
-        <TextBlock x:Name="DurumMetni" DockPanel.Dock="Bottom" Foreground="Gray"
-                   TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <TextBlock x:Name="KodOzeti" DockPanel.Dock="Top" Classes="aciklama" Margin="2,0,0,0"/>
+        <TextBlock x:Name="DurumMetni" DockPanel.Dock="Bottom" Classes="not" Margin="2,10,0,0"/>
 
         <TabControl>
             <TabItem Header="Öğrenciler">
                 <DataGrid x:Name="OgrenciTablosu" IsReadOnly="True" AutoGenerateColumns="False"
                           SelectionMode="Single" GridLinesVisibility="Horizontal"
-                          DoubleTapped="OgrenciTablosu_DoubleTapped">
+                          DoubleTapped="OgrenciTablosu_DoubleTapped"
+                          ToolTip.Tip="Öğrencinin cevaplarını görmek için satıra çift tıklayın">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="No"            Binding="{Binding No}"          Width="110"/>
-                        <DataGridTextColumn Header="Ad Soyad"      Binding="{Binding AdSoyad}"     Width="*"/>
-                        <DataGridTextColumn Header="Sınıf"         Binding="{Binding Sinif}"       Width="120"/>
-                        <DataGridTextColumn Header="Puan"          Binding="{Binding Puan}"        Width="100"/>
-                        <DataGridTextColumn Header="Başarı"        Binding="{Binding Basari}"      Width="80"/>
-                        <DataGridTextColumn Header="Doğru"         Binding="{Binding Dogru}"       Width="80"/>
-                        <DataGridTextColumn Header="Kod Testleri"  Binding="{Binding KodTestleri}" Width="100"/>
-                        <DataGridTextColumn Header="Zaman Uygun"   Binding="{Binding ZamanUygun}"  Width="105"/>
-                        <DataGridTextColumn Header="Bellek Uygun"  Binding="{Binding BellekUygun}" Width="105"/>
+                        <DataGridTextColumn Header="Ad Soyad"      Binding="{Binding AdSoyad}"     Width="*" MinWidth="170"/>
+                        <DataGridTextColumn Header="Sınıf"         Binding="{Binding Sinif}"       Width="110"/>
+                        <DataGridTextColumn Header="Puan"          Binding="{Binding Puan}"        Width="90"/>
+                        <DataGridTextColumn Header="Başarı"        Binding="{Binding Basari}"      Width="88"/>
+                        <DataGridTextColumn Header="Doğru"         Binding="{Binding Dogru}"       Width="86"/>
+                        <DataGridTextColumn Header="Kod Testleri"  Binding="{Binding KodTestleri}" Width="118"/>
+                        <DataGridTextColumn Header="Zaman Uygun"   Binding="{Binding ZamanUygun}"  Width="130"/>
+                        <DataGridTextColumn Header="Bellek Uygun"  Binding="{Binding BellekUygun}" Width="130"/>
                         <DataGridTextColumn Header="Teslim"        Binding="{Binding Teslim}"      Width="160"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -80,16 +65,16 @@
                 <DataGrid x:Name="SinifTablosu" IsReadOnly="True" AutoGenerateColumns="False"
                           GridLinesVisibility="Horizontal">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Sınıf"             Binding="{Binding Sinif}"            Width="120"/>
-                        <DataGridTextColumn Header="Teslim / Kayıtlı"  Binding="{Binding Teslim}"           Width="120"/>
+                        <DataGridTextColumn Header="Sınıf"             Binding="{Binding Sinif}"            Width="110"/>
+                        <DataGridTextColumn Header="Teslim / Kayıtlı"  Binding="{Binding Teslim}"           Width="140"/>
                         <DataGridTextColumn Header="Ortalama"          Binding="{Binding Ortalama}"         Width="90"/>
-                        <DataGridTextColumn Header="Başarı"            Binding="{Binding Basari}"           Width="80"/>
-                        <DataGridTextColumn Header="En Yüksek"         Binding="{Binding EnYuksek}"         Width="90"/>
+                        <DataGridTextColumn Header="Başarı"            Binding="{Binding Basari}"           Width="88"/>
+                        <DataGridTextColumn Header="En Yüksek"         Binding="{Binding EnYuksek}"         Width="95"/>
                         <DataGridTextColumn Header="En Düşük"          Binding="{Binding EnDusuk}"          Width="90"/>
-                        <DataGridTextColumn Header="Geçen Test"        Binding="{Binding KodTest}"          Width="95"/>
-                        <DataGridTextColumn Header="Zaman Uygun"       Binding="{Binding ZamanUygun}"       Width="105"/>
-                        <DataGridTextColumn Header="Bellek Uygun"      Binding="{Binding BellekUygun}"      Width="105"/>
-                        <DataGridTextColumn Header="Teslim Etmeyenler" Binding="{Binding TeslimEtmeyenler}" Width="*"/>
+                        <DataGridTextColumn Header="Geçen Test"        Binding="{Binding KodTest}"          Width="110"/>
+                        <DataGridTextColumn Header="Zaman Uygun"       Binding="{Binding ZamanUygun}"       Width="130"/>
+                        <DataGridTextColumn Header="Bellek Uygun"      Binding="{Binding BellekUygun}"      Width="130"/>
+                        <DataGridTextColumn Header="Teslim Etmeyenler" Binding="{Binding TeslimEtmeyenler}" Width="*" MinWidth="180"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -98,17 +83,17 @@
                 <DataGrid x:Name="SoruIstatistikTablosu" IsReadOnly="True" AutoGenerateColumns="False"
                           GridLinesVisibility="Horizontal">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="#"             Binding="{Binding No}"           Width="40"/>
+                        <DataGridTextColumn Header="#"             Binding="{Binding No}"           Width="44"/>
                         <DataGridTextColumn Header="Tür"           Binding="{Binding Tur}"          Width="120"/>
-                        <DataGridTextColumn Header="Soru"          Binding="{Binding Metin}"        Width="*"/>
-                        <DataGridTextColumn Header="Puan"          Binding="{Binding Puan}"         Width="60"/>
-                        <DataGridTextColumn Header="Doğru"         Binding="{Binding Dogru}"        Width="70"/>
-                        <DataGridTextColumn Header="Doğru Oranı"   Binding="{Binding DogruOrani}"   Width="95"/>
-                        <DataGridTextColumn Header="Ort. Puan"     Binding="{Binding OrtalamaPuan}" Width="80"/>
+                        <DataGridTextColumn Header="Soru"          Binding="{Binding Metin}"        Width="*" MinWidth="220"/>
+                        <DataGridTextColumn Header="Puan"          Binding="{Binding Puan}"         Width="64"/>
+                        <DataGridTextColumn Header="Doğru"         Binding="{Binding Dogru}"        Width="72"/>
+                        <DataGridTextColumn Header="Doğru Oranı"   Binding="{Binding DogruOrani}"   Width="112"/>
+                        <DataGridTextColumn Header="Ort. Puan"     Binding="{Binding OrtalamaPuan}" Width="86"/>
                         <DataGridTextColumn Header="Beklenen"      Binding="{Binding Beklenen}"     Width="190"/>
-                        <DataGridTextColumn Header="Geçen Test"    Binding="{Binding KodTest}"      Width="90"/>
-                        <DataGridTextColumn Header="Zaman Uygun"   Binding="{Binding ZamanUygun}"   Width="100"/>
-                        <DataGridTextColumn Header="Bellek Uygun"  Binding="{Binding BellekUygun}"  Width="100"/>
+                        <DataGridTextColumn Header="Geçen Test"    Binding="{Binding KodTest}"      Width="110"/>
+                        <DataGridTextColumn Header="Zaman Uygun"   Binding="{Binding ZamanUygun}"   Width="130"/>
+                        <DataGridTextColumn Header="Bellek Uygun"  Binding="{Binding BellekUygun}"  Width="130"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>

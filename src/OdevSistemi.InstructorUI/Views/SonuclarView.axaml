@@ -1,62 +1,52 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OdevSistemi.InstructorUI.Views.SonuclarView">
-    <UserControl.Styles>
-        <Style Selector="Border.kart">
-            <Setter Property="Background" Value="#F1F5F9"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="14"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
-        </Style>
-        <Style Selector="TextBlock.kartBaslik">
-            <Setter Property="Foreground" Value="Gray"/>
-            <Setter Property="FontSize" Value="12"/>
-        </Style>
-        <Style Selector="TextBlock.kartDeger">
-            <Setter Property="FontSize" Value="24"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-        </Style>
-    </UserControl.Styles>
-
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Sınav Sonuçları" FontSize="24"
-                   FontWeight="Bold" Margin="0,0,0,12"/>
-
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-            <TextBlock Text="Sınav:" VerticalAlignment="Center"/>
-            <ComboBox x:Name="SinavSecimi" Width="340"
-                      SelectionChanged="SinavSecimi_SelectionChanged"/>
-            <Button Content="Yenile" Click="Yenile_Click"/>
-            <Button x:Name="BitirButonu" Content="Sınavı Bitir" Foreground="White"
-        Background="IndianRed" IsVisible="False" Click="Bitir_Click"/>
-        </StackPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,22">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="Sınav Sonuçları"/>
+                <TextBlock Classes="aciklama" Text="Teslimleri canlı izleyin; süren sınavı buradan bitirebilirsiniz."/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
+                <ComboBox x:Name="SinavSecimi" Width="320"
+                          SelectionChanged="SinavSecimi_SelectionChanged"/>
+                <Button Content="Yenile" Click="Yenile_Click"/>
+                <Button x:Name="BitirButonu" Classes="tehlike" Content="Sınavı Bitir"
+                        IsVisible="False" Click="Bitir_Click"/>
+            </StackPanel>
+        </Grid>
 
         <Grid>
-            <TextBlock x:Name="BosMesaji" IsVisible="False" Foreground="Gray"
-                       Text="Henüz gönderilmiş bir sınav yok. Önce 'Sınav Oluştur' ekranından bir sınav gönderin."
-                       TextWrapping="Wrap"/>
+            <Border x:Name="BosMesaji" IsVisible="False" Classes="kart" Padding="28,24"
+                    VerticalAlignment="Top" HorizontalAlignment="Left" MaxWidth="560">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="h3" Text="Henüz gönderilmiş bir sınav yok"/>
+                    <TextBlock Classes="aciklama"
+                               Text="Önce 'Sınav Oluştur' ekranından bir sınav gönderin; sonuçlar burada görünecek."/>
+                </StackPanel>
+            </Border>
 
             <DockPanel x:Name="IcerikPaneli">
-                <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,0,12">
-                    <Border Classes="kart">
+                <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,-12,16">
+                    <Border Classes="kart istatistik">
                         <StackPanel>
                             <TextBlock Classes="kartBaslik" Text="Teslim Eden"/>
                             <TextBlock Classes="kartDeger" x:Name="TeslimSayisi" Text="-"/>
                         </StackPanel>
                     </Border>
-                    <Border Classes="kart">
+                    <Border Classes="kart istatistik">
                         <StackPanel>
                             <TextBlock Classes="kartBaslik" Text="Sınıf Ortalaması"/>
                             <TextBlock Classes="kartDeger" x:Name="Ortalama" Text="-"/>
                         </StackPanel>
                     </Border>
-                    <Border Classes="kart">
+                    <Border Classes="kart istatistik">
                         <StackPanel>
                             <TextBlock Classes="kartBaslik" Text="En Yüksek"/>
                             <TextBlock Classes="kartDeger" x:Name="EnYuksek" Text="-"/>
                         </StackPanel>
                     </Border>
-                    <Border Classes="kart">
+                    <Border Classes="kart istatistik">
                         <StackPanel>
                             <TextBlock Classes="kartBaslik" Text="En Düşük"/>
                             <TextBlock Classes="kartDeger" x:Name="EnDusuk" Text="-"/>
@@ -64,19 +54,19 @@
                     </Border>
                 </UniformGrid>
 
-                <TextBlock x:Name="DurumMetni" DockPanel.Dock="Bottom" Foreground="Gray" Margin="0,8,0,0"/>
+                <TextBlock x:Name="DurumMetni" DockPanel.Dock="Bottom" Classes="not" Margin="2,10,0,0"/>
 
                 <DataGrid x:Name="SonucTablosu" IsReadOnly="True" AutoGenerateColumns="False"
                           GridLinesVisibility="Horizontal">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Öğrenci ID" Binding="{Binding OgrenciNo}" Width="100"/>
-                        <DataGridTextColumn Header="Ad Soyad"   Binding="{Binding AdSoyad}"   Width="*"/>
+                        <DataGridTextColumn Header="Öğrenci No" Binding="{Binding OgrenciNo}" Width="124"/>
+                        <DataGridTextColumn Header="Ad Soyad"   Binding="{Binding AdSoyad}"   Width="*" MinWidth="170"/>
                         <DataGridTextColumn Header="Puan"       Binding="{Binding PuanMetni}" Width="110"/>
-                        <DataGridTextColumn Header="Başarı %"   Binding="{Binding Yuzde}"     Width="90"/>
+                        <DataGridTextColumn Header="Başarı %"   Binding="{Binding Yuzde}"     Width="100"/>
                         <DataGridTextColumn Header="IP"         Binding="{Binding IpAdresi}"  Width="130"/>
                         <DataGridTextColumn Header="Teslim Zamanı"
-                    Binding="{Binding TeslimZamani, StringFormat='{}{0:dd.MM.yyyy HH:mm:ss}'}"
-                    Width="170"/>
+                                            Binding="{Binding TeslimZamani, StringFormat='{}{0:dd.MM.yyyy HH:mm:ss}'}"
+                                            Width="170"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

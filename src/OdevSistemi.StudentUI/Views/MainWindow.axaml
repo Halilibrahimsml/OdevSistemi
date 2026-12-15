@@ -2,199 +2,394 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="OdevSistemi.StudentUI.Views.MainWindow"
         Title="Öğrenci Paneli"
-        Width="1150" Height="720" MinWidth="960" MinHeight="640"
+        Width="1240" Height="780" MinWidth="980" MinHeight="660"
         WindowStartupLocation="CenterScreen">
 
-  
-
+  <!-- Renkler ve ortak stiller: src/Ortak/Tema.axaml. Burada yalnızca sınav ekranına özel stiller var. -->
   <Window.Styles>
-    
-    <Style Selector="Button.menu">
-      <Setter Property="HorizontalAlignment" Value="Stretch"/>
-      <Setter Property="Background" Value="Transparent"/>
+
+    <!-- Soru numarası kutuları (yan panel). Durum sınıfları kodda verilir: aktif, cevapli, isaretli -->
+    <Style Selector="Border.navNo">
+      <Setter Property="Width" Value="40"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="Background" Value="{DynamicResource YanPanelOge}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource YanPanelOge}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Border.navNo > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource YanPanelYazi}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.navNo:pointerover">
+      <Setter Property="BorderBrush" Value="#6A3A48"/>
+    </Style>
+    <Style Selector="Border.navNo.cevapli">
+      <Setter Property="Background" Value="#CFE2D6"/>
+      <Setter Property="BorderBrush" Value="#CFE2D6"/>
+    </Style>
+    <Style Selector="Border.navNo.cevapli > TextBlock">
+      <Setter Property="Foreground" Value="#1F4A35"/>
+    </Style>
+    <Style Selector="Border.navNo.aktif">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="White"/>
+    </Style>
+    <Style Selector="Border.navNo.aktif > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Visne}"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="Border.navNo.isaretli">
+      <Setter Property="BorderBrush" Value="{DynamicResource UyariParlak}"/>
+    </Style>
+
+    <!-- Çoktan seçmeli şık kartı. Seçili olana kodda 'secili' sınıfı verilir -->
+    <Style Selector="Border.secenek">
+      <Setter Property="Padding" Value="14,12"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+      <Setter Property="Background" Value="{DynamicResource Yuzey}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Cizgi}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Border.secenek:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource VisneCizgi}"/>
+    </Style>
+    <Style Selector="Border.secenek.secili">
+      <Setter Property="Background" Value="{DynamicResource VisneAcik}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Visne}"/>
+    </Style>
+    <Style Selector="Border.secenekHarf">
+      <Setter Property="Width" Value="34"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Background" Value="{DynamicResource YuzeyAlt}"/>
+    </Style>
+    <Style Selector="Border.secenekHarf > TextBlock">
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.secenek.secili Border.secenekHarf">
+      <Setter Property="Background" Value="{DynamicResource Visne}"/>
+    </Style>
+    <Style Selector="Border.secenek.secili Border.secenekHarf > TextBlock">
       <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <!-- ===== Kod sorusu: koyu çalışma alanı ===== -->
+    <!-- Kum renkli "Derle ve Çalıştır" düğmesi (koyu zeminde öne çıkar) -->
+    <Style Selector="Button.calistir">
+      <Setter Property="Background" Value="{DynamicResource Kum}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Kum}"/>
+      <Setter Property="Foreground" Value="#2A1219"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="14,5"/>
+    </Style>
+    <Style Selector="Button.calistir:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#D9B783"/>
+      <Setter Property="BorderBrush" Value="#D9B783"/>
+      <Setter Property="Foreground" Value="#2A1219"/>
+    </Style>
+    <Style Selector="Button.calistir:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#B8915B"/>
+      <Setter Property="Foreground" Value="#2A1219"/>
+    </Style>
+    <Style Selector="Button.calistir:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#4A3A33"/>
+      <Setter Property="BorderBrush" Value="#4A3A33"/>
+      <Setter Property="Foreground" Value="#9A8A80"/>
+    </Style>
+    <!-- Koyu paneldeki küçük başlıklar ve yazılar -->
+    <Style Selector="TextBlock.kodBaslik">
+      <Setter Property="Foreground" Value="{DynamicResource KodSoluk}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="LetterSpacing" Value="0.8"/>
+    </Style>
+    <Style Selector="TextBlock.kodEtiket">
+      <Setter Property="Foreground" Value="{DynamicResource KodSoluk}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style Selector="TextBlock.kodMetin">
+      <Setter Property="Foreground" Value="{DynamicResource KodYazi}"/>
+      <Setter Property="FontFamily" Value="{DynamicResource KodYazisi}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="Border.kodKutu">
+      <Setter Property="Background" Value="{DynamicResource KodKutu}"/>
+      <Setter Property="CornerRadius" Value="10"/>
       <Setter Property="Padding" Value="12,10"/>
     </Style>
 
-    <!-- Yan panel yazıları -->
-    <Style Selector="TextBlock.panelBaslik">
-      <Setter Property="FontSize" Value="18"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="Margin" Value="4,0,0,2"/>
+    <!-- Giriş ekranındaki adım numaraları -->
+    <Style Selector="Border.adim">
+      <Setter Property="Width" Value="26"/>
+      <Setter Property="Height" Value="26"/>
+      <Setter Property="CornerRadius" Value="13"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#5A3140"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
     </Style>
-    <Style Selector="TextBlock.panelSoluk">
-      <Setter Property="Foreground" Value="#94A3B8"/>
-      <Setter Property="TextWrapping" Value="Wrap"/>
-    </Style>
-
-    
-    <Style Selector="TextBlock.baslik">
-      <Setter Property="FontSize" Value="24"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-    </Style>
-
-    
-    <Style Selector="Border.kart">
-      <Setter Property="Background" Value="#F1F5F9"/>
-      <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="14"/>
-    </Style>
-    <Style Selector="TextBlock.kartBaslik">
-      <Setter Property="Foreground" Value="Gray"/>
+    <Style Selector="Border.adim > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Kum}"/>
       <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style Selector="TextBlock.kartDeger">
-      <Setter Property="FontSize" Value="24"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-    </Style>
-
   </Window.Styles>
 
   <Grid>
 
     <!-- ============================ 1) GİRİŞ ============================ -->
-    <Grid x:Name="LoginPanel">
-      <StackPanel Width="360" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock Text="Öğrenci Girişi" FontSize="22" FontWeight="Bold"
-                   HorizontalAlignment="Center" Margin="0,0,0,8"/>
-        <TextBox x:Name="TxtIp" Watermark="Eğitmen IP adresi (ör. 192.168.1.20)"/>
-        <TextBox x:Name="TxtUser" Watermark="Öğrenci numarası"/>
-        <TextBox x:Name="TxtPass" Watermark="Şifre" PasswordChar="●"/>
-        <TextBlock x:Name="LoginError" Foreground="IndianRed" TextWrapping="Wrap"/>
-        <Button x:Name="BtnLogin" Classes="accent" Content="Giriş Yap" Click="OnLogin"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-        <Button x:Name="BtnDemo" Content="Sunucusuz dene (demo)" Click="OnDemo"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-        <TextBlock Text="İnternet gerekmez. Eğitmenle aynı ağda olman yeterli."
-                   Foreground="Gray" FontSize="12" TextWrapping="Wrap"
-                   HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"/>
+    <Grid x:Name="LoginPanel" ColumnDefinitions="420,*">
+      <!-- Sol: marka ve kısa bilgi -->
+      <Border Background="{DynamicResource YanPanel}" Padding="44,44,44,36">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12">
+            <Border Classes="marka" Width="40" Height="40" CornerRadius="10"><TextBlock Text="ÖS"/></Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Classes="markaAdi" Text="Ödev Sistemi"/>
+              <TextBlock Classes="panelSoluk" Text="Öğrenci Paneli"/>
+            </StackPanel>
+          </StackPanel>
+
+          <TextBlock DockPanel.Dock="Bottom" Classes="panelSoluk" FontSize="12"
+                     Text="İnternet gerekmez. Eğitmenle aynı ağda olman yeterli."/>
+
+          <StackPanel VerticalAlignment="Center" Spacing="26">
+            <TextBlock Text="Sınavına birkaç adımda bağlan." Foreground="{DynamicResource YanPanelYazi}"
+                       FontSize="28" FontWeight="SemiBold" LetterSpacing="-0.5" TextWrapping="Wrap" LineHeight="36"/>
+            <StackPanel Spacing="18">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="adim"><TextBlock Text="1"/></Border>
+                <StackPanel Grid.Column="1" Margin="14,2,0,0" Spacing="2">
+                  <TextBlock Classes="markaAdi" FontSize="14" Text="Eğitmenin IP adresini yaz"/>
+                  <TextBlock Classes="panelSoluk" Text="Tahtada ya da eğitmenin ekranında yazar."/>
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="adim"><TextBlock Text="2"/></Border>
+                <StackPanel Grid.Column="1" Margin="14,2,0,0" Spacing="2">
+                  <TextBlock Classes="markaAdi" FontSize="14" Text="Öğrenci numaranla giriş yap"/>
+                  <TextBlock Classes="panelSoluk" Text="Bekleme odasına alınırsın."/>
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Classes="adim"><TextBlock Text="3"/></Border>
+                <StackPanel Grid.Column="1" Margin="14,2,0,0" Spacing="2">
+                  <TextBlock Classes="markaAdi" FontSize="14" Text="Sınav kodunu gir"/>
+                  <TextBlock Classes="panelSoluk" Text="Eğitmen sınavı başlatınca 6 haneli kod verir."/>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Sağ: form -->
+      <StackPanel Grid.Column="1" Width="380" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock Classes="h1" Text="Öğrenci Girişi"/>
+        <TextBlock Classes="aciklama" Text="Bilgilerini gir, bekleme odasına geç." Margin="0,6,0,30"/>
+
+        <TextBlock Classes="etiket" Text="Eğitmen IP adresi"/>
+        <TextBox x:Name="TxtIp" Watermark="ör. 192.168.1.20" Margin="0,0,0,16"/>
+
+        <TextBlock Classes="etiket" Text="Öğrenci numarası"/>
+        <TextBox x:Name="TxtUser" Watermark="ör. 220101" Margin="0,0,0,16"/>
+
+        <TextBlock Classes="etiket" Text="Şifre"/>
+        <TextBox x:Name="TxtPass" Watermark="••••••••" PasswordChar="●"/>
+
+        <TextBlock x:Name="LoginError" Classes="hata" IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,12,0,0"/>
+
+        <Button x:Name="BtnLogin" Classes="accent buyuk" Content="Giriş Yap" Click="OnLogin"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,14,0,0"/>
+        <Button x:Name="BtnDemo" Classes="sade" Content="Sunucusuz dene (demo)" Click="OnDemo"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,8,0,0"/>
       </StackPanel>
     </Grid>
 
     <!-- ============================ 2) LOBİ ============================ -->
     <DockPanel x:Name="LobbyPanel" IsVisible="False">
-      <Border DockPanel.Dock="Left" Width="220" Background="#1E293B" Padding="12">
+      <Border DockPanel.Dock="Left" Classes="yanPanel">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="4">
-            <TextBlock Classes="panelBaslik" Text="Öğrenci Paneli"/>
-            <TextBlock x:Name="LobbyName" Classes="panelSoluk" Text="Hoş geldin" Margin="4,0,0,16"/>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="11" Margin="6,0,0,26">
+            <Border Classes="marka"><TextBlock Text="ÖS"/></Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Classes="markaAdi" Text="Ödev Sistemi"/>
+              <TextBlock Classes="panelSoluk" Text="Öğrenci Paneli"/>
+            </StackPanel>
           </StackPanel>
-          <Button Classes="menu" Content="Çıkış Yap" Click="OnLogout" VerticalAlignment="Bottom"/>
+
+          <StackPanel DockPanel.Dock="Bottom" Spacing="10" VerticalAlignment="Bottom">
+            <Border Classes="panelCizgi" Margin="0,0,0,4"/>
+            <Grid ColumnDefinitions="Auto,*" Margin="6,0,0,0">
+              <Border Classes="avatar"><TextBlock x:Name="LobbyAvatar" Text="Ö"/></Border>
+              <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="LobbyName" Classes="markaAdi" FontSize="13.5" Text="Öğrenci"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="panelSoluk" Text="Öğrenci"/>
+              </StackPanel>
+            </Grid>
+            <Button Classes="menu" Click="OnLogout">
+              <StackPanel Orientation="Horizontal" Spacing="11">
+                <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24">
+                  <Path Classes="ikon" Data="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9"/>
+                </Canvas></Viewbox>
+                <TextBlock Text="Çıkış Yap"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <Panel/>
         </DockPanel>
       </Border>
 
-      <StackPanel Margin="20" Spacing="12">
-        <TextBlock Classes="baslik" Text="Sınav Bekleme Odası"/>
-
-        <Border x:Name="PillBorder" HorizontalAlignment="Left" CornerRadius="8" Padding="10,4" Background="#D1FAE5">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Ellipse x:Name="PillDot" Width="8" Height="8" Fill="#059669" VerticalAlignment="Center"/>
-            <TextBlock x:Name="PillText" Text="Bağlı" Foreground="#059669" FontWeight="SemiBold" FontSize="13"/>
-          </StackPanel>
-        </Border>
-
-        <TextBlock Text="Eğitmen sınavı başlatınca burada sınav kodu istenecek. Kodu girince sorular açılır. Bu pencereyi kapatma."
-                   TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"/>
-
-        <!-- Final: sınav kodu (eğitmenin ekranındaki 6 haneli kod) -->
-        <Border x:Name="CodePanel" Classes="kart" IsVisible="False" MaxWidth="520" HorizontalAlignment="Left">
-          <StackPanel Spacing="10">
-            <TextBlock x:Name="CodeTitle" Text="Sınav başladı" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
-            <TextBlock Text="Eğitmenin ekranındaki 6 haneli sınav kodunu yaz." TextWrapping="Wrap"/>
-            <TextBox x:Name="TxtCode" Watermark="Sınav kodu (ör. 482915)" MaxLength="6" FontSize="20"/>
-            <TextBlock x:Name="CodeError" Foreground="IndianRed" TextWrapping="Wrap"/>
-            <Button x:Name="BtnJoin" Classes="accent" Content="Sınava Gir" Click="OnJoinExam"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-          </StackPanel>
-        </Border>
-
-        <UniformGrid Columns="2" MaxWidth="520" HorizontalAlignment="Left" Margin="0,4,0,0">
-          <Border Classes="kart" Margin="0,0,10,0">
-            <StackPanel>
-              <TextBlock Classes="kartBaslik" Text="Sunucu"/>
-              <TextBlock x:Name="LobbyServer" Classes="kartDeger" Text="-"/>
+      <ScrollViewer>
+        <StackPanel Margin="40,36,40,32" Spacing="0" MaxWidth="720" HorizontalAlignment="Left">
+          <Border x:Name="PillBorder" Classes="rozet" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse x:Name="PillDot" Width="7" Height="7" Fill="{DynamicResource Basari}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="PillText" Text="Bağlı"/>
             </StackPanel>
           </Border>
-          <Border Classes="kart">
+
+          <TextBlock Classes="h1" Text="Sınav Bekleme Odası"/>
+          <TextBlock Classes="aciklama" Margin="0,8,0,24" MaxWidth="600" HorizontalAlignment="Left"
+                     Text="Eğitmen sınavı başlatınca burada sınav kodu istenecek. Kodu girince sorular açılır. Bu pencereyi kapatma."/>
+
+          <!-- Final: sınav kodu (eğitmenin ekranındaki 6 haneli kod) -->
+          <Border x:Name="CodePanel" Classes="kart" IsVisible="False" Padding="24,22" Margin="0,0,0,16"
+                  BorderBrush="{DynamicResource VisneCizgi}">
             <StackPanel>
-              <TextBlock Classes="kartBaslik" Text="Bekleme Süresi"/>
-              <TextBlock x:Name="LobbyWait" Classes="kartDeger" Text="00:00"/>
+              <TextBlock x:Name="CodeTitle" Classes="h2" Text="Sınav başladı" TextWrapping="Wrap"/>
+              <TextBlock Classes="aciklama" Text="Eğitmenin ekranındaki 6 haneli sınav kodunu yaz." Margin="0,6,0,18"/>
+              <Grid ColumnDefinitions="*,12,Auto">
+                <TextBox x:Name="TxtCode" Watermark="000000" MaxLength="6" FontSize="22"
+                         FontWeight="SemiBold" LetterSpacing="6" Padding="16,10"/>
+                <Button x:Name="BtnJoin" Grid.Column="2" Classes="accent buyuk" Content="Sınava Gir"
+                        Click="OnJoinExam" VerticalAlignment="Stretch" MinWidth="140"
+                        HorizontalContentAlignment="Center"/>
+              </Grid>
+              <TextBlock x:Name="CodeError" Classes="hata" IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,10,0,0"/>
             </StackPanel>
           </Border>
-        </UniformGrid>
 
-        <Button x:Name="BtnDemoExam" Classes="accent" Content="Örnek sınavı başlat"
-                IsVisible="False" Click="OnDemoExam" Margin="0,8,0,0"/>
-      </StackPanel>
+          <UniformGrid Columns="2" Margin="0,0,-12,0">
+            <Border Classes="kart istatistik">
+              <StackPanel>
+                <TextBlock Classes="kartBaslik" Text="Sunucu"/>
+                <TextBlock x:Name="LobbyServer" Classes="kartDeger" FontSize="20" Text="-"/>
+              </StackPanel>
+            </Border>
+            <Border Classes="kart istatistik">
+              <StackPanel>
+                <TextBlock Classes="kartBaslik" Text="Bekleme süresi"/>
+                <TextBlock x:Name="LobbyWait" Classes="kartDeger" FontSize="20" Text="00:00"/>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+
+          <Button x:Name="BtnDemoExam" Classes="accent" Content="Örnek sınavı başlat"
+                  IsVisible="False" Click="OnDemoExam" Margin="0,20,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
     </DockPanel>
 
     <!-- ============================ 3) SINAV ============================ -->
     <DockPanel x:Name="ExamPanel" IsVisible="False">
 
-      <!-- Üst bilgi çubuğu -->
-      <Border DockPanel.Dock="Top" Background="#1E293B" Padding="20,10">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="ExamTitle" Text="Sınav" Foreground="White" FontSize="18" FontWeight="Bold"/>
-            <TextBlock x:Name="ExamProgress" Text="0 / 0 soru cevaplandı" Foreground="#94A3B8" FontSize="13"/>
+      <!-- Sol: soru numaraları -->
+      <Border DockPanel.Dock="Left" Classes="yanPanel">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="11" Margin="6,0,0,24">
+            <Border Classes="marka"><TextBlock Text="ÖS"/></Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Classes="markaAdi" Text="Ödev Sistemi"/>
+              <TextBlock Classes="panelSoluk" Text="Sınav"/>
+            </StackPanel>
           </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <TextBlock Text="Kalan süre" Foreground="#94A3B8" VerticalAlignment="Center"/>
-            <Border x:Name="TimerBorder" Background="#334155" CornerRadius="8" Padding="14,4" MinWidth="120">
-              <TextBlock x:Name="TimerText" Text="00:00" Foreground="White"
-                         FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+
+          <StackPanel DockPanel.Dock="Bottom" Spacing="7" Margin="6,12,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Border Width="13" Height="13" CornerRadius="4" Background="#CFE2D6"/>
+              <TextBlock Classes="panelSoluk" Text="Cevaplandı"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Border Width="13" Height="13" CornerRadius="4" Background="{DynamicResource YanPanelOge}"
+                      BorderBrush="{DynamicResource UyariParlak}" BorderThickness="2"/>
+              <TextBlock Classes="panelSoluk" Text="Sonra bak"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Border Width="13" Height="13" CornerRadius="4" Background="{DynamicResource YanPanelOge}"/>
+              <TextBlock Classes="panelSoluk" Text="Boş"/>
+            </StackPanel>
+            <Border Classes="panelCizgi" Margin="-6,8,0,6"/>
+            <TextBlock Classes="panelSoluk" FontSize="12"
+                       Text="Kısayollar: ← → sorular arası, A B C D şık seçme."/>
+          </StackPanel>
+
+          <ScrollViewer>
+            <StackPanel>
+              <TextBlock Classes="panelBolum" Text="SORULAR" Margin="6,0,0,10"/>
+              <WrapPanel x:Name="NavPanel" Margin="6,0,0,0"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- Üst bilgi çubuğu -->
+      <Border DockPanel.Dock="Top" Background="{DynamicResource Yuzey}"
+              BorderBrush="{DynamicResource Cizgi}" BorderThickness="0,0,0,1" Padding="32,14">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock x:Name="ExamTitle" Classes="h3" FontSize="17" Text="Sınav"/>
+            <TextBlock x:Name="ExamProgress" Classes="not" FontSize="13" Text="0 / 0 soru cevaplandı"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <TextBlock Text="Kalan süre" Classes="not" FontSize="13" VerticalAlignment="Center"/>
+            <Border x:Name="TimerBorder" Background="{DynamicResource VisneAcik}" CornerRadius="10"
+                    Padding="16,5" MinWidth="116">
+              <TextBlock x:Name="TimerText" Text="00:00" Foreground="{DynamicResource Visne}"
+                         FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
             </Border>
           </StackPanel>
         </Grid>
       </Border>
 
       <ProgressBar x:Name="TimeBar" DockPanel.Dock="Top" Minimum="0" Maximum="100" Value="100"
-                   Height="4" MinHeight="4" CornerRadius="0" Background="#334155" Foreground="#94A3B8"/>
+                   Height="3" MinHeight="3" CornerRadius="0"
+                   Background="{DynamicResource Cizgi}" Foreground="{DynamicResource Visne}"/>
 
       <!-- Alt çubuk: bitir -->
-      <Border DockPanel.Dock="Bottom" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="20,10">
+      <Border DockPanel.Dock="Bottom" Classes="altCubuk" Padding="32,12">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Cevapların kendiliğinden saklanır. Süre bitince otomatik gönderilir."
-                     Foreground="Gray" VerticalAlignment="Center"/>
+          <TextBlock Classes="not" FontSize="13" VerticalAlignment="Center"
+                     Text="Cevapların kendiliğinden saklanır. Süre bitince otomatik gönderilir."/>
           <Button x:Name="BtnFinish" Grid.Column="1" Classes="accent" Content="Bitir ve Gönder" Click="OnFinish"/>
         </Grid>
       </Border>
 
-      <!-- Sol: soru numaraları (eğitmendeki yan panel gibi) -->
-      <Border DockPanel.Dock="Left" Width="220" Background="#1E293B" Padding="12">
-        <ScrollViewer>
-          <StackPanel Spacing="12">
-            <TextBlock Classes="panelBaslik" Text="Sorular"/>
-            <WrapPanel x:Name="NavPanel"/>
-            <StackPanel Spacing="6" Margin="4,8,0,0">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Border Width="14" Height="14" CornerRadius="4" Background="#DCFCE7"/>
-                <TextBlock Classes="panelSoluk" Text="Cevaplandı" FontSize="13"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Border Width="14" Height="14" CornerRadius="4" Background="#334155" BorderBrush="#F59E0B" BorderThickness="2"/>
-                <TextBlock Classes="panelSoluk" Text="Sonra bak" FontSize="13"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Border Width="14" Height="14" CornerRadius="4" Background="#334155"/>
-                <TextBlock Classes="panelSoluk" Text="Boş" FontSize="13"/>
-              </StackPanel>
-            </StackPanel>
-            <TextBlock Classes="panelSoluk" FontSize="12" Margin="4,8,0,0"
-                       Text="Kısayollar: ← → sorular arası, A B C D şık seçme."/>
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
-
-      <!-- Sağ: aktif soru -->
-      <Grid RowDefinitions="*,Auto" Margin="20">
+      <!-- Aktif soru -->
+      <!-- Soru alanı pencerenin tüm genişliğini kullanır -->
+      <Grid RowDefinitions="*,Auto" Margin="32,24,24,16">
         <ScrollViewer x:Name="QScroll" Grid.Row="0">
-          <StackPanel x:Name="QArea" MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,8,0"/>
+          <StackPanel x:Name="QArea" Margin="0,0,12,0"/>
         </ScrollViewer>
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" MaxWidth="860" Margin="0,12,0,0">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,14,12,0">
           <Button x:Name="BtnPrev" Grid.Column="0" Content="← Önceki" Click="OnPrev"/>
-          <Button x:Name="BtnFlag" Grid.Column="1" Content="Sonra bak" Margin="8,0,0,0" Click="OnFlag"/>
+          <Button x:Name="BtnFlag" Grid.Column="1" Classes="sade" Content="Sonra bak" Margin="8,0,0,0" Click="OnFlag"/>
           <Button x:Name="BtnNext" Grid.Column="3" Content="Sonraki →" Click="OnNext"/>
         </Grid>
       </Grid>
@@ -202,43 +397,44 @@
 
     <!-- ===================== 4) GÖNDERİLDİ / SÜRE DOLDU ===================== -->
     <DockPanel x:Name="DonePanel" IsVisible="False">
-      <Border DockPanel.Dock="Left" Width="220" Background="#1E293B" Padding="12">
-        <StackPanel Spacing="4">
-          <TextBlock Classes="panelBaslik" Text="Öğrenci Paneli"/>
-          <TextBlock Classes="panelSoluk" Text="Sınav sonucu" Margin="4,0,0,16"/>
+      <Border DockPanel.Dock="Left" Classes="yanPanel">
+        <StackPanel Orientation="Horizontal" Spacing="11" Margin="6,0,0,0" VerticalAlignment="Top">
+          <Border Classes="marka"><TextBlock Text="ÖS"/></Border>
+          <StackPanel VerticalAlignment="Center" Spacing="1">
+            <TextBlock Classes="markaAdi" Text="Ödev Sistemi"/>
+            <TextBlock Classes="panelSoluk" Text="Sınav sonucu"/>
+          </StackPanel>
         </StackPanel>
       </Border>
 
-      <StackPanel Margin="20" Spacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Border x:Name="DoneIcon" Width="40" Height="40" CornerRadius="20" Background="#F1F5F9" VerticalAlignment="Center">
-            <TextBlock x:Name="DoneIconText" Text="…" FontSize="20" FontWeight="Bold" Foreground="#1E293B"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Border>
-          <TextBlock x:Name="DoneTitle" Classes="baslik" Text="Sınavınız gönderiliyor…"
-                     VerticalAlignment="Center" TextWrapping="Wrap"/>
-        </StackPanel>
+      <StackPanel Margin="40,36,40,32" MaxWidth="640" HorizontalAlignment="Left">
+        <Border x:Name="DoneIcon" Width="52" Height="52" CornerRadius="26" Background="{DynamicResource YuzeyAlt}"
+                HorizontalAlignment="Left" Margin="0,0,0,18">
+          <TextBlock x:Name="DoneIconText" Text="…" FontSize="22" FontWeight="Bold"
+                     Foreground="{DynamicResource Murekkep}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <TextBlock x:Name="DoneTitle" Classes="h1" Text="Sınavınız gönderiliyor…" TextWrapping="Wrap"/>
+        <TextBlock x:Name="DoneText" Classes="aciklama" Margin="0,8,0,24"/>
 
-        <TextBlock x:Name="DoneText" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"/>
-
-        <UniformGrid x:Name="DoneFacts" IsVisible="False" Columns="2" MaxWidth="520" HorizontalAlignment="Left" Margin="0,4,0,0">
-          <Border Classes="kart" Margin="0,0,10,0">
+        <UniformGrid x:Name="DoneFacts" IsVisible="False" Columns="2" Margin="0,0,-12,0">
+          <Border Classes="kart istatistik">
             <StackPanel>
               <TextBlock Classes="kartBaslik" Text="Cevaplanan"/>
               <TextBlock x:Name="DoneAnswered" Classes="kartDeger" Text="-"/>
             </StackPanel>
           </Border>
-          <Border Classes="kart">
+          <Border Classes="kart istatistik">
             <StackPanel>
-              <TextBlock Classes="kartBaslik" Text="Kullanılan Süre"/>
+              <TextBlock Classes="kartBaslik" Text="Kullanılan süre"/>
               <TextBlock x:Name="DoneUsed" Classes="kartDeger" Text="-"/>
             </StackPanel>
           </Border>
         </UniformGrid>
 
-        <TextBlock x:Name="DoneError" Foreground="IndianRed" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="DoneError" Classes="hata" IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,16,0,0"/>
 
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
           <Button x:Name="BtnRetry" Classes="accent" Content="Tekrar Göndermeyi Dene" IsVisible="False" Click="OnRetry"/>
           <Button x:Name="BtnBack" Content="Lobiye Dön" IsVisible="False" Click="OnBack"/>
         </StackPanel>
@@ -246,16 +442,21 @@
     </DockPanel>
 
     <!-- ============================ Onay penceresi ============================ -->
-    <Grid x:Name="ModalOverlay" IsVisible="False" Background="#991E293B">
-      <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center"
-              Background="White" CornerRadius="8" Padding="24">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Sınavı bitirmek istiyor musun?" FontSize="20" FontWeight="Bold"/>
-          <TextBlock x:Name="ModalText" TextWrapping="Wrap"/>
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Sınava Dön" Click="OnModalCancel"/>
-            <Button Classes="accent" Content="Evet, Gönder" Click="OnModalOk"/>
+    <Grid x:Name="ModalOverlay" IsVisible="False" Background="#992A1219">
+      <Border Width="460" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="{DynamicResource Yuzey}" CornerRadius="14" ClipToBounds="True">
+        <StackPanel>
+          <StackPanel Margin="28,26,28,22" Spacing="8">
+            <TextBlock Classes="h2" Text="Sınavı bitirmek istiyor musun?"/>
+            <TextBlock x:Name="ModalText" Classes="aciklama"/>
           </StackPanel>
+          <Border Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Cizgi}"
+                  BorderThickness="0,1,0,0" Padding="28,14">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Content="Sınava Dön" Click="OnModalCancel"/>
+              <Button Classes="accent" Content="Evet, Gönder" Click="OnModalOk"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
     </Grid>

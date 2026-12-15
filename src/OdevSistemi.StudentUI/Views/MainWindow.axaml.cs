@@ -3,11 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Controls.Shapes;
 using Avalonia.Media;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Highlighting;
+using OdevSistemi.Ortak;
 using OdevSistemi.Shared.Contracts;
 
 namespace OdevSistemi.StudentUI.Views;
@@ -74,6 +76,7 @@ public partial class MainWindow : Window
         _hub.StateChanged += state => Dispatcher.UIThread.Post(() => SetPill(state));
 
         TxtPass.KeyDown += async (_, e) => { if (e.Key == Key.Enter) await LoginAsync(); };
+        QScroll.SizeChanged += (_, _) => KodAlaniniBoyutla();
     }
 
     // =====================================================================
@@ -93,17 +96,18 @@ public partial class MainWindow : Window
 
     private void SetPill(string state)
     {
-        (string text, string bg, string fg) = state switch
+        // Rozet rengi Tema.axaml'daki Border.rozet.iyi / .uyari / .kotu stillerinden gelir.
+        (string text, string kind, string dot) = state switch
         {
-            "reconnecting" => ("Bağlantı koptu, yeniden bağlanılıyor…", "#FEF3C7", "#D97706"),
-            "closed" => ("Bağlantı kesildi", "#FEE2E2", "#DC2626"),
-            "demo" => ("Demo modu", "#D1FAE5", "#059669"),
-            _ => ("Bağlı", "#D1FAE5", "#059669")
+            "reconnecting" => ("Bağlantı koptu, yeniden bağlanılıyor…", "uyari", "Uyari"),
+            "closed" => ("Bağlantı kesildi", "kotu", "Hata"),
+            "demo" => ("Demo modu", "iyi", "Basari"),
+            _ => ("Bağlı", "iyi", "Basari")
         };
         PillText.Text = text;
-        PillText.Foreground = Brush.Parse(fg);
-        PillDot.Fill = Brush.Parse(fg);
-        PillBorder.Background = Brush.Parse(bg);
+        PillDot.Fill = Renk.Al(dot);
+        foreach (var c in new[] { "iyi", "uyari", "kotu" })
+            PillBorder.Classes.Set(c, c == kind);
     }
 
     // =====================================================================
@@ -170,7 +174,8 @@ public partial class MainWindow : Window
     // =====================================================================
     private void EnterLobby()
     {
-        LobbyName.Text = $"Merhaba, {_userName}";
+        LobbyName.Text = string.IsNullOrWhiteSpace(_userName) ? "Öğrenci" : _userName;
+        LobbyAvatar.Text = string.IsNullOrWhiteSpace(_userName) ? "Ö" : _userName.Trim()[..1].ToUpper();
         LobbyServer.Text = _demo ? "Demo modu" : _api.BaseUrl.Replace("http://", "");
         SetPill(_demo ? "demo" : "connected");
         BtnDemoExam.IsVisible = _demo;
@@ -334,8 +339,10 @@ public partial class MainWindow : Window
 
         bool warn = left <= 300 && left > 60;
         bool danger = left <= 60;
-        TimerBorder.Background = Brush.Parse(danger ? "#DC2626" : warn ? "#EA580C" : "#334155");
-        TimeBar.Foreground = Brush.Parse(danger ? "#DC2626" : warn ? "#EA580C" : "#94A3B8");
+        // Normal: açık vişne; son 5 dk: turuncu uyarı; son 1 dk: kırmızı
+        TimerBorder.Background = Renk.Al(danger ? "Hata" : warn ? "UyariAcik" : "VisneAcik");
+        TimerText.Foreground = danger ? Brushes.White : Renk.Al(warn ? "Uyari" : "Visne");
+        TimeBar.Foreground = Renk.Al(danger ? "Hata" : warn ? "UyariParlak" : "Visne");
         TimeBar.Value = Math.Clamp(leftMs / (_totalSec * 1000.0) * 100, 0, 100);
 
         if (left <= 0) _ = SubmitAsync(true);
@@ -352,24 +359,12 @@ public partial class MainWindow : Window
             bool flagged = _flags.Contains(q.Id);
             bool cur = i == _current;
 
-            var item = new Border
-            {
-                Width = 42,
-                Height = 42,
-                Margin = new Thickness(0, 0, 8, 8),
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(flagged ? 3 : 2),
-                Background = Brush.Parse(cur ? "White" : answered ? "#DCFCE7" : "#334155"),
-                BorderBrush = Brush.Parse(flagged ? "#F59E0B" : cur ? "White" : answered ? "#DCFCE7" : "#334155"),
-                Cursor = new Cursor(StandardCursorType.Hand),
-                Child = new TextBlock
-                {
-                    Text = (i + 1).ToString(),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = Brush.Parse(cur ? "#1E293B" : answered ? "#166534" : "White")
-                }
-            };
+            // Görünüm MainWindow.axaml'daki Border.navNo stillerinden gelir.
+            var item = new Border { Child = new TextBlock { Text = (i + 1).ToString() } };
+            item.Classes.Add("navNo");
+            item.Classes.Set("aktif", cur);
+            item.Classes.Set("cevapli", answered && !cur);
+            item.Classes.Set("isaretli", flagged);
             int idx = i;
             item.PointerPressed += (_, _) => GoTo(idx);
             NavPanel.Children.Add(item);
@@ -391,22 +386,20 @@ public partial class MainWindow : Window
     {
         var q = Qs[_current];
         QArea.Children.Clear();
+        _kodAlani = null;
 
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 0, 0, 14) };
         head.Children.Add(new TextBlock
         {
             Text = $"Soru {_current + 1} / {Qs.Count}",
-            FontSize = 20,
-            FontWeight = FontWeight.Bold,
+            Classes = { "h2" },
             VerticalAlignment = VerticalAlignment.Center
         });
         head.Children.Add(new Border
         {
-            Background = Brush.Parse("#F1F5F9"),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(11, 3),
+            Classes = { "rozet" },
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = $"{q.Points:0.##} puan", Foreground = Brush.Parse("#334155"), FontWeight = FontWeight.SemiBold, FontSize = 13 }
+            Child = new TextBlock { Text = $"{q.Points:0.##} puan" }
         });
         QArea.Children.Add(head);
 
@@ -415,9 +408,7 @@ public partial class MainWindow : Window
             Text = q.Text,
             FontSize = 17,
             TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 740,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, 0, 22)
+            Margin = new Thickness(0, 0, 0, 20)
         });
 
         if (q.Type == "MultipleChoice")
@@ -440,16 +431,14 @@ public partial class MainWindow : Window
                 TextWrapping = TextWrapping.Wrap,
                 MinHeight = 220,
                 FontSize = 15,
-                MaxWidth = 800,
-                HorizontalAlignment = HorizontalAlignment.Left
+                Padding = new Thickness(14, 12)
             };
             var count = new TextBlock
             {
                 Text = $"{tb.Text?.Length ?? 0} karakter",
-                Foreground = Brush.Parse("Gray"),
+                Foreground = Renk.Al("Gri"),
                 FontSize = 13,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                MaxWidth = 800,
                 Margin = new Thickness(0, 6, 0, 0)
             };
             tb.TextChanged += (_, _) =>
@@ -468,44 +457,47 @@ public partial class MainWindow : Window
         UpdateFlagButton();
     }
 
-    // ---------- Final: kod sorusu (editör + örnek testler) ----------
+    // ---------- Final: kod sorusu (koyu temalı çalışma alanı: solda editör, sağda çıktı) ----------
+    private static readonly FontFamily KodFontu = new("Cascadia Mono, Consolas, Menlo, Courier New, monospace");
+
+    /// Açık olan kod sorusunun çalışma alanı; pencere boyutu değişince yüksekliği güncellenir.
+    private Border? _kodAlani;
+
+    /// Çalışma alanı, soru başlığı ve metninden kalan yüksekliği doldurur (en az 440 px).
+    private void KodAlaniniBoyutla()
+    {
+        if (_kodAlani is null) return;
+        double ust = _kodAlani.Bounds.Y > 0 ? _kodAlani.Bounds.Y : 110;   // alanın soru alanındaki konumu
+        _kodAlani.Height = Math.Max(440, QScroll.Bounds.Height - ust - 2);
+    }
+
     private void BuildCodeArea(ExamQuestion q)
     {
         _answers.TryGetValue(q.Id, out var saved);
         string starter = string.IsNullOrEmpty(q.StarterCode) ? ExamPackage.DefaultCTemplate : q.StarterCode;
 
+        // ----- Editör -----
         var editor = new TextEditor
         {
             Text = saved ?? starter,
             ShowLineNumbers = true,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
+            FontFamily = KodFontu,
             FontSize = 14,
-            Height = 360,
-            Padding = new Thickness(6),
-            Background = Brushes.White,
-            SyntaxHighlighting = HighlightingManager.Instance.GetDefinitionByExtension(".c")
+            Padding = new Thickness(10, 10, 6, 10),
+            Background = Renk.Al("KodZemin"),
+            Foreground = Renk.Al("KodYazi"),
+            LineNumbersForeground = Renk.Al("KodSatirNo"),
+            SyntaxHighlighting = KoyuCVurgulama()
         };
         editor.Options.ConvertTabsToSpaces = true;
         editor.Options.IndentationSize = 4;
-
-        var editorBorder = new Border
-        {
-            BorderBrush = Brush.Parse("#E2E8F0"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            ClipToBounds = true,
-            MaxWidth = 800,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Child = editor
-        };
-
-        var info = new TextBlock
-        {
-            Text = "C dilinde yaz. Girdiyi scanf ile oku, sonucu printf ile yazdır.",
-            Foreground = Brush.Parse("Gray"),
-            FontSize = 13,
-            Margin = new Thickness(0, 6, 0, 0)
-        };
+        editor.Options.HighlightCurrentLine = true;
+        editor.TextArea.TextView.CurrentLineBackground = Renk.Al("KodAktifSatir");
+        editor.TextArea.TextView.CurrentLineBorder = new Pen(Brushes.Transparent, 0);
+        editor.TextArea.SelectionBrush = Renk.Al("KodSecim");
+        editor.TextArea.SelectionForeground = null;
+        editor.TextArea.SelectionBorder = null;
+        editor.TextArea.Caret.CaretBrush = Renk.Al("Kum");
 
         editor.TextChanged += (_, _) =>
         {
@@ -518,28 +510,114 @@ public partial class MainWindow : Window
             ScheduleBackup();
         };
 
-        QArea.Children.Add(editorBorder);
-        QArea.Children.Add(info);
-
-        // ----- Çalıştır butonu + sonuç paneli -----
-        var runButton = new Button { Content = "▶  Derle ve Çalıştır", Classes = { "accent" } };
-        var runStatus = new TextBlock { Foreground = Brush.Parse("Gray"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-        var resultPanel = new StackPanel { Spacing = 8, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 800, HorizontalAlignment = HorizontalAlignment.Stretch };
-
-        QArea.Children.Add(new StackPanel
+        // ----- Üst çubuk: dosya adı, ipucu, durum, çalıştır -----
+        var runButton = new Button { Content = "▶  Derle ve Çalıştır", Classes = { "calistir" } };
+        var runStatus = new TextBlock
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 12,
-            Margin = new Thickness(0, 12, 0, 0),
-            Children = { runButton, runStatus }
-        });
-        QArea.Children.Add(resultPanel);
+            Foreground = Renk.Al("KodSoluk"), FontSize = 12.5,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0)
+        };
+
+        var sekme = new Border
+        {
+            Background = Renk.Al("KodZemin"),
+            BorderBrush = Renk.Al("Kum"),
+            BorderThickness = new Thickness(0, 0, 0, 2),
+            Padding = new Thickness(14, 0),
+            Child = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new Ellipse { Width = 7, Height = 7, Fill = Renk.Al("Kum"), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = "main.c", Foreground = Renk.Al("KodYazi"), FontFamily = KodFontu, FontSize = 13,
+                                    VerticalAlignment = VerticalAlignment.Center }
+                }
+            }
+        };
+        var ipucu = new TextBlock
+        {
+            Text = "C dilinde yaz · girdiyi scanf ile oku, sonucu printf ile yazdır",
+            Foreground = Renk.Al("KodSoluk"), FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 12, 0)
+        };
+
+        var ustGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
+        Grid.SetColumn(ipucu, 1);
+        Grid.SetColumn(runStatus, 2);
+        Grid.SetColumn(runButton, 3);
+        ustGrid.Children.Add(sekme);
+        ustGrid.Children.Add(ipucu);
+        ustGrid.Children.Add(runStatus);
+        ustGrid.Children.Add(runButton);
+        runButton.VerticalAlignment = VerticalAlignment.Center;
+        runButton.Margin = new Thickness(0, 0, 10, 0);
+
+        var ustCubuk = new Border
+        {
+            Background = Renk.Al("KodUst"),
+            BorderBrush = Renk.Al("KodCizgi"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Height = 46,
+            Child = ustGrid
+        };
+        DockPanel.SetDock(ustCubuk, Dock.Top);
+
+        // ----- Sağ panel: çıktı + örnek testler -----
+        var resultPanel = new StackPanel { Spacing = 8 };
+        var cikti = new StackPanel { Spacing = 10, Margin = new Thickness(18, 16, 18, 18) };
+        cikti.Children.Add(new TextBlock { Text = "ÇIKTI", Classes = { "kodBaslik" } });
+        cikti.Children.Add(resultPanel);
 
         if (_runResults.TryGetValue(q.Id, out var last))
         {
             RenderRunResult(resultPanel, last, editor);
             runStatus.Text = RunSummary(last);
         }
+        else
+            resultPanel.Children.Add(CiktiBosMesaji());
+
+        if (q.SampleTests.Count > 0 || q.HiddenTestCount > 0)
+        {
+            cikti.Children.Add(new Border { Height = 1, Background = Renk.Al("KodCizgi"), Margin = new Thickness(0, 8, 0, 4) });
+            cikti.Children.Add(new TextBlock { Text = "ÖRNEK TESTLER", Classes = { "kodBaslik" } });
+            for (int i = 0; i < q.SampleTests.Count; i++)
+                cikti.Children.Add(BuildSampleTest(i + 1, q.SampleTests[i]));
+            cikti.Children.Add(new TextBlock
+            {
+                Text = q.HiddenTestCount > 0
+                    ? $"Ayrıca {q.HiddenTestCount} gizli test var; gönderimden sonra çalıştırılır."
+                    : "Sınavı gönderdiğinde kodun gizli testlerle de denenir ve karmaşıklığı ölçülür.",
+                Foreground = Renk.Al("KodSoluk"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap
+            });
+        }
+
+        var sagPanel = new Border
+        {
+            Background = Renk.Al("KodPanel"),
+            BorderBrush = Renk.Al("KodCizgi"),
+            BorderThickness = new Thickness(1, 0, 0, 0),
+            Child = new ScrollViewer { Content = cikti }
+        };
+
+        // ----- Gövde: editör (%60) | çıktı (%40) -----
+        var govde = new Grid { ColumnDefinitions = new ColumnDefinitions("3*,2*") };
+        Grid.SetColumn(sagPanel, 1);
+        govde.Children.Add(editor);
+        govde.Children.Add(sagPanel);
+
+        _kodAlani = new Border
+        {
+            Background = Renk.Al("KodZemin"),
+            BorderBrush = Renk.Al("KodCizgi"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            ClipToBounds = true,
+            Height = Math.Max(440, QScroll.Bounds.Height - 110),
+            Child = new DockPanel { Children = { ustCubuk, govde } }
+        };
+        QArea.Children.Add(_kodAlani);
+        Dispatcher.UIThread.Post(KodAlaniniBoyutla, DispatcherPriority.Background);   // yerleşim bitince tam oturt
 
         runButton.Click += async (_, _) =>
         {
@@ -565,31 +643,36 @@ public partial class MainWindow : Window
                 runButton.IsEnabled = !_submitted;
             }
         };
+    }
 
-        // Örnek testler (sunucu gönderiyorsa)
-        if (q.SampleTests.Count > 0 || q.HiddenTestCount > 0)
+    private static TextBlock CiktiBosMesaji() => new()
+    {
+        Text = "Kodunu çalıştırınca derleme sonucu ve örnek testlerin sonuçları burada görünür.",
+        Foreground = Renk.Al("KodSoluk"), FontSize = 13, TextWrapping = TextWrapping.Wrap
+    };
+
+    /// C sözdizimi renklerini koyu zemine uygun hâle getirir (vişne/kum tonlu palet).
+    private static IHighlightingDefinition? _koyuC;
+    private static IHighlightingDefinition? KoyuCVurgulama()
+    {
+        if (_koyuC is not null) return _koyuC;
+        var def = HighlightingManager.Instance.GetDefinitionByExtension(".c");
+        if (def is null) return null;
+        foreach (var c in def.NamedHighlightingColors)
         {
-            QArea.Children.Add(new TextBlock
-            {
-                Text = "Örnek testler",
-                FontSize = 16,
-                FontWeight = FontWeight.Bold,
-                Margin = new Thickness(0, 18, 0, 8)
-            });
-
-            for (int i = 0; i < q.SampleTests.Count; i++)
-                QArea.Children.Add(BuildSampleTest(i + 1, q.SampleTests[i]));
-
-            QArea.Children.Add(new TextBlock
-                {
-                    Text = q.HiddenTestCount > 0
-                        ? $"Ayrıca {q.HiddenTestCount} gizli test var; gönderimden sonra çalıştırılır."
-                        : "Sınavı gönderdiğinde kodun gizli testlerle de denenir ve karmaşıklığı ölçülür.",
-                    Foreground = Brush.Parse("Gray"),
-                    FontSize = 13,
-                    Margin = new Thickness(0, 4, 0, 0)
-                });
+            string ad = c.Name ?? "";
+            string renk =
+                ad.Contains("Comment") ? "#7F6B72" :
+                ad.Contains("String") || ad.Contains("Char") ? "#A9CF9B" :
+                ad.Contains("Preprocessor") ? "#E0B070" :
+                ad.Contains("Digit") || ad.Contains("Number") ? "#F0B88C" :
+                ad.Contains("Method") || ad.Contains("Function") ? "#8FBCE6" :
+                ad.Contains("Punctuation") || ad.Contains("Operator") ? "#CDBFC4" :
+                "#EE8FAE";   // anahtar kelimeler, türler
+            c.Foreground = new SimpleHighlightingBrush(Color.Parse(renk));
+            c.Background = null;
         }
+        return _koyuC = def;
     }
 
     /// "Çalıştır" isteğini yapar: demoda sahte sonuç, gerçek sınavda sunucudaki derleme motoru.
@@ -611,88 +694,67 @@ public partial class MainWindow : Window
     {
         panel.Children.Clear();
 
-        TextBlock Mono(string text) => new()
+        TextBlock Mono(string text) => new() { Text = string.IsNullOrEmpty(text) ? "(boş)" : text, Classes = { "kodMetin" } };
+        TextBlock Etiket(string text) => new() { Text = text, Classes = { "kodEtiket" }, Margin = new Thickness(0, 4, 0, 0) };
+        Border Kart(string zemin, Control icerik) => new()
         {
-            Text = string.IsNullOrEmpty(text) ? "(boş)" : text,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-            FontSize = 13,
-            TextWrapping = TextWrapping.Wrap
+            Background = Renk.Al(zemin), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10), Child = icerik
         };
 
         if (!string.IsNullOrEmpty(r.Message))
-            panel.Children.Add(new Border
-            {
-                Background = Brush.Parse("#FEF3C7"),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 8),
-                Child = new TextBlock { Text = r.Message, Foreground = Brush.Parse("#92400E"), TextWrapping = TextWrapping.Wrap }
-            });
+            panel.Children.Add(Kart("KodUyariZemin",
+                new TextBlock { Text = r.Message, Foreground = Renk.Al("KodUyari"), TextWrapping = TextWrapping.Wrap }));
 
         // Derleme hataları: tıklayınca editörde o satıra gider
         if (!r.Compiled && (r.Errors.Count > 0 || !string.IsNullOrEmpty(r.RawCompilerOutput)))
         {
-            panel.Children.Add(new TextBlock { Text = "Derleme hataları", FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#DC2626") });
+            panel.Children.Add(new TextBlock { Text = "Derleme hataları", FontWeight = FontWeight.SemiBold, Foreground = Renk.Al("KodHata") });
             foreach (var e in r.Errors)
             {
-                var row = new Border
+                var row = Kart(e.IsWarning ? "KodUyariZemin" : "KodHataZemin", new TextBlock
                 {
-                    Background = Brush.Parse(e.IsWarning ? "#FEF3C7" : "#FEE2E2"),
-                    CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(12, 8),
-                    Cursor = new Cursor(StandardCursorType.Hand),
-                    Child = new TextBlock
-                    {
-                        Text = (e.Line > 0 ? $"Satır {e.Line}" + (e.Column > 0 ? $":{e.Column}" : "") + "  " : "") + e.Message,
-                        FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-                        FontSize = 13,
-                        TextWrapping = TextWrapping.Wrap
-                    }
-                };
+                    Text = (e.Line > 0 ? $"Satır {e.Line}" + (e.Column > 0 ? $":{e.Column}" : "") + "  " : "") + e.Message,
+                    Classes = { "kodMetin" },
+                    Foreground = Renk.Al(e.IsWarning ? "KodUyari" : "KodHata")
+                });
+                row.Cursor = new Cursor(StandardCursorType.Hand);
                 int line = e.Line;
                 row.PointerPressed += (_, _) => GoToLine(editor, line);
                 panel.Children.Add(row);
             }
             if (r.Errors.Count == 0 && !string.IsNullOrEmpty(r.RawCompilerOutput))
-                panel.Children.Add(new Border
-                {
-                    Background = Brush.Parse("#F1F5F9"),
-                    CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(12),
-                    Child = Mono(r.RawCompilerOutput!)
-                });
+                panel.Children.Add(new Border { Classes = { "kodKutu" }, Child = Mono(r.RawCompilerOutput!) });
             return;
         }
 
         if (!r.Compiled) return;
 
+        if (r.Tests.Count == 0)
+            panel.Children.Add(Kart("KodBasariZemin",
+                new TextBlock { Text = "✓  Derlendi", FontWeight = FontWeight.SemiBold, Foreground = Renk.Al("KodBasari") }));
+
         // Test sonuçları
         foreach (var t in r.Tests)
         {
-            var body = new StackPanel { Spacing = 6 };
+            var body = new StackPanel { Spacing = 4 };
             body.Children.Add(new TextBlock
             {
                 Text = (t.Passed ? "✓  " : "✗  ") + $"Örnek {t.OrderNo} – " + (t.Passed ? "geçti" : "kaldı") + (t.TimeMs > 0 ? $"  ({t.TimeMs} ms)" : ""),
                 FontWeight = FontWeight.SemiBold,
-                Foreground = Brush.Parse(t.Passed ? "#166534" : "#991B1B")
+                Foreground = Renk.Al(t.Passed ? "KodBasari" : "KodHata")
             });
             if (!t.Passed)
             {
                 if (!string.IsNullOrEmpty(t.Error))
-                    body.Children.Add(new TextBlock { Text = t.Error, Foreground = Brush.Parse("#991B1B") });
-                body.Children.Add(new TextBlock { Text = "Girdi", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                    body.Children.Add(new TextBlock { Text = t.Error, Foreground = Renk.Al("KodHata"), TextWrapping = TextWrapping.Wrap });
+                body.Children.Add(Etiket("Girdi"));
                 body.Children.Add(Mono(t.Input));
-                body.Children.Add(new TextBlock { Text = "Beklenen çıktı", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                body.Children.Add(Etiket("Beklenen çıktı"));
                 body.Children.Add(Mono(t.ExpectedOutput));
-                body.Children.Add(new TextBlock { Text = "Senin çıktın", Foreground = Brush.Parse("Gray"), FontSize = 12 });
+                body.Children.Add(Etiket("Senin çıktın"));
                 body.Children.Add(Mono(t.ActualOutput));
             }
-            panel.Children.Add(new Border
-            {
-                Background = Brush.Parse(t.Passed ? "#DCFCE7" : "#FEE2E2"),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 8),
-                Child = body
-            });
+            panel.Children.Add(Kart(t.Passed ? "KodBasariZemin" : "KodHataZemin", body));
         }
     }
 
@@ -707,42 +769,33 @@ public partial class MainWindow : Window
 
     private static Border BuildSampleTest(int no, SampleTest t)
     {
-        TextBlock Mono(string text) => new()
+        StackPanel Alan(string etiket, string metin) => new()
         {
-            Text = string.IsNullOrEmpty(text) ? "(boş)" : text,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, monospace"),
-            FontSize = 13,
-            TextWrapping = TextWrapping.Wrap
-        };
-        TextBlock Label(string text) => new()
-        {
-            Text = text,
-            Foreground = Brush.Parse("Gray"),
-            FontSize = 12,
-            Margin = new Thickness(0, 0, 0, 4)
+            Children =
+            {
+                new TextBlock { Text = etiket, Classes = { "kodEtiket" } },
+                new TextBlock { Text = string.IsNullOrEmpty(metin) ? "(boş)" : metin, Classes = { "kodMetin" } }
+            }
         };
 
-        var input = new StackPanel { Children = { Label("Girdi"), Mono(t.Input) } };
-        var output = new StackPanel { Children = { Label("Beklenen çıktı"), Mono(t.ExpectedOutput) } };
-
+        var input = Alan("Girdi", t.Input);
+        var output = Alan("Beklenen çıktı", t.ExpectedOutput);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,16,*") };
-        Grid.SetColumn(input, 0);
         Grid.SetColumn(output, 2);
         grid.Children.Add(input);
         grid.Children.Add(output);
 
         return new Border
         {
-            Background = Brush.Parse("#F1F5F9"),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12),
-            Margin = new Thickness(0, 0, 0, 8),
-            MaxWidth = 800,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Classes = { "kodKutu" },
             Child = new StackPanel
             {
                 Spacing = 8,
-                Children = { new TextBlock { Text = $"Örnek {no}", FontWeight = FontWeight.SemiBold }, grid }
+                Children =
+                {
+                    new TextBlock { Text = $"Örnek {no}", FontWeight = FontWeight.SemiBold, Foreground = Renk.Al("KodYazi") },
+                    grid
+                }
             }
         };
     }
@@ -758,22 +811,13 @@ public partial class MainWindow : Window
     {
         bool sel = _answers.TryGetValue(q.Id, out var a) && a == o.Key;
 
+        // Görünüm MainWindow.axaml'daki Border.secenek / .secenekHarf stillerinden gelir.
         var key = new Border
         {
-            Width = 34,
-            Height = 34,
-            CornerRadius = new CornerRadius(8),
-            Background = Brush.Parse(sel ? "#1E293B" : "#F1F5F9"),
+            Classes = { "secenekHarf" },
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 14, 0),
-            Child = new TextBlock
-            {
-                Text = o.Key,
-                FontWeight = FontWeight.Bold,
-                Foreground = Brush.Parse(sel ? "White" : "#1E293B"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
+            Child = new TextBlock { Text = o.Key }
         };
         var text = new TextBlock { Text = o.Text, FontSize = 15, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 
@@ -783,17 +827,8 @@ public partial class MainWindow : Window
         row.Children.Add(key);
         row.Children.Add(text);
 
-        var card = new Border
-        {
-            Padding = new Thickness(16, 13),
-            Margin = new Thickness(0, 0, 0, 10),
-            CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(2),
-            Background = Brush.Parse(sel ? "#F1F5F9" : "White"),
-            BorderBrush = Brush.Parse(sel ? "#1E293B" : "#E2E8F0"),
-            Cursor = new Cursor(StandardCursorType.Hand),
-            Child = row
-        };
+        var card = new Border { Classes = { "secenek" }, Child = row };
+        card.Classes.Set("secili", sel);
         card.PointerPressed += (_, _) => SelectOption(q, o.Key);
         return card;
     }
@@ -832,7 +867,7 @@ public partial class MainWindow : Window
     {
         bool on = _flags.Contains(Qs[_current].Id);
         BtnFlag.Content = on ? "İşareti kaldır" : "Sonra bak";
-        BtnFlag.Foreground = Brush.Parse(on ? "#D97706" : "#1E293B");
+        BtnFlag.Foreground = Renk.Al(on ? "Uyari" : "Visne");
     }
 
     // ---------- Klavye kısayolları ----------
@@ -965,14 +1000,14 @@ public partial class MainWindow : Window
     {
         (string glyph, string bg, string fg) = kind switch
         {
-            "ok" => ("✓", "#D1FAE5", "#059669"),
-            "time" => ("!", "#FEF3C7", "#D97706"),
-            "fail" => ("!", "#FEE2E2", "#DC2626"),
-            _ => ("…", "#F1F5F9", "#1E293B")
+            "ok" => ("✓", "BasariAcik", "Basari"),
+            "time" => ("!", "UyariAcik", "Uyari"),
+            "fail" => ("!", "HataAcik", "Hata"),
+            _ => ("…", "YuzeyAlt", "Murekkep")
         };
         DoneIconText.Text = glyph;
-        DoneIconText.Foreground = Brush.Parse(fg);
-        DoneIcon.Background = Brush.Parse(bg);
+        DoneIconText.Foreground = Renk.Al(fg);
+        DoneIcon.Background = Renk.Al(bg);
         DoneTitle.Text = title;
         DoneText.Text = text;
     }
