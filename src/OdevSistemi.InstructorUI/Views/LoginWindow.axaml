@@ -1,15 +1,26 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="OdevSistemi.InstructorUI.Views.LoginWindow"
-        Title="Eğitmen Girişi" Width="380" Height="330"
+        Title="Eğitmen Girişi" Width="440" SizeToContent="Height"
         WindowStartupLocation="CenterScreen" CanResize="False">
-    <StackPanel Margin="32" Spacing="12" VerticalAlignment="Center">
-        <TextBlock Text="Eğitmen Girişi" FontSize="22" FontWeight="Bold"
-                   HorizontalAlignment="Center" Margin="0,0,0,8"/>
-        <TextBox x:Name="KullaniciAdiKutusu" Watermark="Kullanıcı adı"/>
-        <TextBox x:Name="SifreKutusu" Watermark="Şifre" PasswordChar="●"/>
-        <TextBlock x:Name="HataMesaji" Foreground="IndianRed" IsVisible="False" TextWrapping="Wrap"/>
-        <Button Content="Giriş Yap" IsDefault="True" Click="GirisYap_Click"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+    <StackPanel Margin="40,40,40,36">
+        <Border Classes="marka" Width="44" Height="44" CornerRadius="11" HorizontalAlignment="Left">
+            <TextBlock Text="ÖS" FontSize="16"/>
+        </Border>
+
+        <TextBlock Classes="h2" Text="Eğitmen Girişi" FontSize="24" Margin="0,22,0,6"/>
+        <TextBlock Classes="aciklama" Text="Soru bankanızı yönetmek ve sınav başlatmak için oturum açın."
+                   Margin="0,0,0,28"/>
+
+        <TextBlock Classes="etiket" Text="Kullanıcı adı"/>
+        <TextBox x:Name="KullaniciAdiKutusu" Watermark="ör. ogretmen" Margin="0,0,0,16"/>
+
+        <TextBlock Classes="etiket" Text="Şifre"/>
+        <TextBox x:Name="SifreKutusu" Watermark="••••••••" PasswordChar="●"/>
+
+        <TextBlock x:Name="HataMesaji" Classes="hata" IsVisible="False" Margin="0,14,0,0"/>
+
+        <Button Classes="accent buyuk" Content="Giriş Yap" IsDefault="True" Click="GirisYap_Click"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,24,0,0"/>
     </StackPanel>
 </Window>

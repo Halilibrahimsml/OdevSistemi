@@ -1,0 +1,37 @@
+<!--
+  Tablo (DataGrid) görünümü. Sadece Eğitmen panelinde tablo olduğu için ortak temadan ayrı tutulur;
+  renkler src/Ortak/Tema.axaml içindeki paletten gelir.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <SolidColorBrush x:Key="DataGridColumnHeaderBackgroundBrush" Color="#F7F3F0"/>
+    <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#6E6165"/>
+    <SolidColorBrush x:Key="DataGridColumnHeaderHoveredBackgroundBrush" Color="#F2ECE8"/>
+    <SolidColorBrush x:Key="DataGridColumnHeaderPressedBackgroundBrush" Color="#EDE4DF"/>
+    <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#EEE7E3"/>
+    <SolidColorBrush x:Key="DataGridFillerColumnGridLinesBrush" Color="Transparent"/>
+  </Styles.Resources>
+
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="{DynamicResource Yuzey}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Cizgi}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="ClipToBounds" Value="True"/>
+    <Setter Property="RowHeight" Value="40"/>
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DataGridGridLinesBrush}"/>
+    <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="FontSize" Value="12.5"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="MinHeight" Value="38"/>
+    <Setter Property="Foreground" Value="{DynamicResource Gri}"/>
+    <Setter Property="Background" Value="{DynamicResource DataGridColumnHeaderBackgroundBrush}"/>
+  </Style>
+  <Style Selector="DataGridCell">
+    <Setter Property="FontSize" Value="13.5"/>
+  </Style>
+
+</Styles>

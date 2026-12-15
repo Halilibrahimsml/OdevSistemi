@@ -1,0 +1,525 @@
+<!--
+  Ödev Sistemi ortak teması.
+  Hem Eğitmen hem Öğrenci uygulamasına csproj içinden bağlanır (Link), iki panel aynı görünür.
+  Renkler burada tanımlanır; kod tarafında Application.Current.FindResource("Visne") gibi kullanılır.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Styles.Resources>
+    <!-- ===================== Palet ===================== -->
+    <!-- Vişne çürüğü (ana renk) -->
+    <Color x:Key="VisneRenk">#7A1F3D</Color>
+    <SolidColorBrush x:Key="Visne" Color="#7A1F3D"/>
+    <SolidColorBrush x:Key="VisneKoyu" Color="#64172F"/>
+    <SolidColorBrush x:Key="VisneDerin" Color="#4F1225"/>
+    <SolidColorBrush x:Key="VisneAcik" Color="#F6EAEE"/>
+    <SolidColorBrush x:Key="VisneCizgi" Color="#E4C5CF"/>
+
+    <!-- Kum / altın (ikincil vurgu) -->
+    <SolidColorBrush x:Key="Kum" Color="#C9A26B"/>
+    <SolidColorBrush x:Key="KumAcik" Color="#F6EDDF"/>
+
+    <!-- Nötrler (sıcak tonlu) -->
+    <SolidColorBrush x:Key="Murekkep" Color="#26191D"/>
+    <SolidColorBrush x:Key="Gri" Color="#6E6165"/>
+    <SolidColorBrush x:Key="GriAcik" Color="#9C8F93"/>
+    <SolidColorBrush x:Key="Zemin" Color="#F7F3F0"/>
+    <SolidColorBrush x:Key="Yuzey" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="YuzeyAlt" Color="#F2ECE8"/>
+    <SolidColorBrush x:Key="Cizgi" Color="#E6DDD8"/>
+    <SolidColorBrush x:Key="CizgiKoyu" Color="#D3C7C1"/>
+
+    <!-- Yan panel (koyu vişne) -->
+    <SolidColorBrush x:Key="YanPanel" Color="#2A1219"/>
+    <SolidColorBrush x:Key="YanPanelOge" Color="#3D1D26"/>
+    <SolidColorBrush x:Key="YanPanelSecili" Color="#4C2531"/>
+    <SolidColorBrush x:Key="YanPanelCizgi" Color="#3A1C24"/>
+    <SolidColorBrush x:Key="YanPanelYazi" Color="#F4EAED"/>
+    <SolidColorBrush x:Key="YanPanelSoluk" Color="#B09AA1"/>
+
+    <!-- Durum renkleri -->
+    <SolidColorBrush x:Key="Basari" Color="#2F6A4F"/>
+    <SolidColorBrush x:Key="BasariAcik" Color="#E3EFE7"/>
+    <SolidColorBrush x:Key="Uyari" Color="#A0600E"/>
+    <SolidColorBrush x:Key="UyariAcik" Color="#FBEFD8"/>
+    <SolidColorBrush x:Key="UyariParlak" Color="#E9A13B"/>
+    <SolidColorBrush x:Key="Hata" Color="#B3261E"/>
+    <SolidColorBrush x:Key="HataAcik" Color="#FBE7E4"/>
+
+    <!-- Kod editörü (koyu tema) -->
+    <SolidColorBrush x:Key="KodZemin" Color="#1C1216"/>
+    <SolidColorBrush x:Key="KodUst" Color="#150D10"/>
+    <SolidColorBrush x:Key="KodPanel" Color="#191014"/>
+    <SolidColorBrush x:Key="KodCizgi" Color="#33222A"/>
+    <SolidColorBrush x:Key="KodAktifSatir" Color="#251820"/>
+    <SolidColorBrush x:Key="KodSecim" Color="#5A2A3C"/>
+    <SolidColorBrush x:Key="KodSatirNo" Color="#6B575E"/>
+    <SolidColorBrush x:Key="KodYazi" Color="#EDE3E6"/>
+    <SolidColorBrush x:Key="KodSoluk" Color="#9A868C"/>
+    <SolidColorBrush x:Key="KodKutu" Color="#261A1F"/>
+    <SolidColorBrush x:Key="KodBasariZemin" Color="#1A2F23"/>
+    <SolidColorBrush x:Key="KodBasari" Color="#93D1A8"/>
+    <SolidColorBrush x:Key="KodHataZemin" Color="#3A181D"/>
+    <SolidColorBrush x:Key="KodHata" Color="#F4A3A6"/>
+    <SolidColorBrush x:Key="KodUyariZemin" Color="#362A14"/>
+    <SolidColorBrush x:Key="KodUyari" Color="#F0C67E"/>
+
+    <FontFamily x:Key="KodYazisi">Cascadia Mono, Consolas, Menlo, Courier New, monospace</FontFamily>
+
+    <!-- ============ Fluent kontrollerinin varsayılanları ============ -->
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+
+    <!-- Düğme -->
+    <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F6F0ED"/>
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#EDE4DF"/>
+    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#F4EFEC"/>
+    <SolidColorBrush x:Key="ButtonForeground" Color="#26191D"/>
+    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#26191D"/>
+    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#26191D"/>
+    <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#A99DA0"/>
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#DDD2CC"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#CBBDB6"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#CBBDB6"/>
+    <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#E6DDD8"/>
+    <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
+    <Thickness x:Key="ButtonPadding">14,7</Thickness>
+
+    <!-- Vurgulu (ana eylem) düğme -->
+    <SolidColorBrush x:Key="AccentButtonBackground" Color="#7A1F3D"/>
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#64172F"/>
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#4F1225"/>
+    <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#E8D3DA"/>
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#F4EAED"/>
+    <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="#7A1F3D"/>
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="#64172F"/>
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#4F1225"/>
+    <SolidColorBrush x:Key="AccentButtonBorderBrushDisabled" Color="#E8D3DA"/>
+
+    <!-- Metin kutusu -->
+    <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#F4EFEC"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#DDD2CC"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#C6B7B0"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#7A1F3D"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#E6DDD8"/>
+    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#9C8F93"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#A3969A"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#A3969A"/>
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#B5A9AC"/>
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#7A1F3D"/>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+    <Thickness x:Key="TextControlThemePadding">11,7,8,7</Thickness>
+
+    <!-- Açılır liste -->
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FBF8F6"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#F6F0ED"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#DDD2CC"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#C6B7B0"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#7A1F3D"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#E6DDD8"/>
+
+    <!-- Liste öğeleri -->
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#F6EAEE"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#F0DCE3"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#EBD2DB"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="#F6F0ED"/>
+    <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="#EDE4DF"/>
+
+    <!-- Sekmeler -->
+    <x:Double x:Key="TabItemHeaderFontSize">14</x:Double>
+    <x:Double x:Key="TabItemMinHeight">40</x:Double>
+    <FontWeight x:Key="TabItemHeaderThemeFontWeight">SemiBold</FontWeight>
+    <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#6E6165"/>
+    <SolidColorBrush x:Key="TabItemHeaderForegroundUnselectedPointerOver" Color="#26191D"/>
+    <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="#26191D"/>
+    <SolidColorBrush x:Key="TabItemHeaderForegroundSelectedPointerOver" Color="#26191D"/>
+    <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="#7A1F3D"/>
+
+  </Styles.Resources>
+
+  <!-- ===================== Genel ===================== -->
+  <Style Selector=":is(Window)">
+    <Setter Property="TemplatedControl.Background" Value="{DynamicResource Zemin}"/>
+    <Setter Property="TemplatedControl.Foreground" Value="{DynamicResource Murekkep}"/>
+    <Setter Property="TemplatedControl.FontFamily" Value="fonts:Inter#Inter"/>
+    <Setter Property="TemplatedControl.FontSize" Value="14"/>
+  </Style>
+
+  <!-- ===================== Yazı stilleri ===================== -->
+  <!-- Sayfa başlığı -->
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="26"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="LetterSpacing" Value="-0.4"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+  <!-- Pencere / bölüm başlığı -->
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontSize" Value="20"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="LetterSpacing" Value="-0.2"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+  <!-- Kart / alan başlığı -->
+  <Style Selector="TextBlock.h3">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+  <!-- Başlık altındaki açıklama -->
+  <Style Selector="TextBlock.aciklama">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Foreground" Value="{DynamicResource Gri}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <!-- Form etiketi -->
+  <Style Selector="TextBlock.etiket">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Foreground" Value="#4A3C40"/>
+    <Setter Property="Margin" Value="0,0,0,6"/>
+  </Style>
+  <!-- Küçük yardımcı not -->
+  <Style Selector="TextBlock.not">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Foreground" Value="{DynamicResource Gri}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.hata">
+    <Setter Property="Foreground" Value="{DynamicResource Hata}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.basari">
+    <Setter Property="Foreground" Value="{DynamicResource Basari}"/>
+  </Style>
+  <Style Selector="TextBlock.kod">
+    <Setter Property="FontFamily" Value="{DynamicResource KodYazisi}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style Selector="TextBox.kod">
+    <Setter Property="FontFamily" Value="{DynamicResource KodYazisi}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+
+  <!-- ===================== Düğmeler ===================== -->
+  <Style Selector="Button">
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style Selector="Button.accent">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.buyuk">
+    <Setter Property="MinHeight" Value="42"/>
+    <Setter Property="Padding" Value="18,9"/>
+  </Style>
+
+  <!-- Tehlikeli eylem (sil, sınavı bitir) -->
+  <Style Selector="Button.tehlike">
+    <Setter Property="Background" Value="{DynamicResource Hata}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Hata}"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.tehlike:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#97201A"/>
+    <Setter Property="BorderBrush" Value="#97201A"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+  <Style Selector="Button.tehlike:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#7E1A15"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+
+  <!-- Sade düğme: kenarlıksız, vişne yazı -->
+  <Style Selector="Button.sade">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Visne}"/>
+  </Style>
+  <Style Selector="Button.sade:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource VisneAcik}"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource VisneKoyu}"/>
+  </Style>
+  <Style Selector="Button.sade:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F0DCE3"/>
+  </Style>
+  <!-- Sade + tehlike: kırmızı yazılı sil düğmesi -->
+  <Style Selector="Button.sil">
+    <Setter Property="Foreground" Value="{DynamicResource Hata}"/>
+  </Style>
+  <Style Selector="Button.sil:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HataAcik}"/>
+    <Setter Property="BorderBrush" Value="#F1C3BD"/>
+    <Setter Property="Foreground" Value="{DynamicResource Hata}"/>
+  </Style>
+
+  <!-- Simge düğmelerindeki çizgi simgesi (24x24 ızgara, Viewbox içinde) -->
+  <Style Selector="Path.ikon">
+    <Setter Property="StrokeThickness" Value="2"/>
+    <Setter Property="StrokeLineCap" Value="Round"/>
+    <Setter Property="StrokeJoin" Value="Round"/>
+  </Style>
+
+  <!-- ===================== Yan panel ===================== -->
+  <Style Selector="Border.yanPanel">
+    <Setter Property="Background" Value="{DynamicResource YanPanel}"/>
+    <Setter Property="Width" Value="236"/>
+    <Setter Property="Padding" Value="14,20,14,16"/>
+  </Style>
+  <!-- Marka işareti (kare monogram) -->
+  <Style Selector="Border.marka">
+    <Setter Property="Width" Value="36"/>
+    <Setter Property="Height" Value="36"/>
+    <Setter Property="CornerRadius" Value="9"/>
+    <Setter Property="Background" Value="{DynamicResource Visne}"/>
+    <Setter Property="BorderBrush" Value="#9A3A59"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="Border.marka > TextBlock">
+    <Setter Property="Foreground" Value="#F6EDDF"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBlock.markaAdi">
+    <Setter Property="Foreground" Value="{DynamicResource YanPanelYazi}"/>
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.panelSoluk">
+    <Setter Property="Foreground" Value="{DynamicResource YanPanelSoluk}"/>
+    <Setter Property="FontSize" Value="12.5"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.panelBolum">
+    <Setter Property="Foreground" Value="#8C747C"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="LetterSpacing" Value="0.6"/>
+    <Setter Property="Margin" Value="10,0,0,6"/>
+  </Style>
+  <Style Selector="Border.panelCizgi">
+    <Setter Property="Height" Value="1"/>
+    <Setter Property="Background" Value="{DynamicResource YanPanelCizgi}"/>
+  </Style>
+  <!-- Kullanıcı baş harfi -->
+  <Style Selector="Border.avatar">
+    <Setter Property="Width" Value="32"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="CornerRadius" Value="16"/>
+    <Setter Property="Background" Value="{DynamicResource Kum}"/>
+  </Style>
+  <Style Selector="Border.avatar > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource YanPanel}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+
+  <!-- Menü düğmesi -->
+  <Style Selector="Button.menu">
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Foreground" Value="{DynamicResource YanPanelSoluk}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Padding" Value="10,9"/>
+    <Setter Property="MinHeight" Value="38"/>
+  </Style>
+  <Style Selector="Button.menu:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource YanPanelOge}"/>
+    <Setter Property="Foreground" Value="{DynamicResource YanPanelYazi}"/>
+  </Style>
+  <Style Selector="Button.menu:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource YanPanelSecili}"/>
+    <Setter Property="Foreground" Value="{DynamicResource YanPanelYazi}"/>
+  </Style>
+  <Style Selector="Button.menu.secili">
+    <Setter Property="Background" Value="{DynamicResource YanPanelSecili}"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.menu.secili:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource YanPanelSecili}"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+  <!-- Düğmedeki simge yazı rengini izler; seçili menüde kum renginde -->
+  <Style Selector="Button Path.ikon">
+    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+  </Style>
+  <Style Selector="Button.menu.secili Path.ikon">
+    <Setter Property="Stroke" Value="{DynamicResource Kum}"/>
+  </Style>
+
+  <!-- ===================== Kartlar ===================== -->
+  <Style Selector="Border.kart">
+    <Setter Property="Background" Value="{DynamicResource Yuzey}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Cizgi}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Padding" Value="18,16"/>
+  </Style>
+  <!-- Sade gri kutu (örnek test, ipucu) -->
+  <Style Selector="Border.kutu">
+    <Setter Property="Background" Value="{DynamicResource YuzeyAlt}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="14,12"/>
+  </Style>
+  <!-- İstatistik kartı -->
+  <Style Selector="Border.istatistik">
+    <Setter Property="Margin" Value="0,0,12,0"/>
+  </Style>
+  <Style Selector="TextBlock.kartBaslik">
+    <Setter Property="Foreground" Value="{DynamicResource Gri}"/>
+    <Setter Property="FontSize" Value="12.5"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Margin" Value="0,0,0,6"/>
+  </Style>
+  <Style Selector="TextBlock.kartDeger">
+    <Setter Property="FontSize" Value="26"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="LetterSpacing" Value="-0.5"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+
+  <!-- Pencere alt çubuğu (Vazgeç / Kaydet) -->
+  <Style Selector="Border.altCubuk">
+    <Setter Property="Background" Value="{DynamicResource Yuzey}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Cizgi}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="24,14"/>
+  </Style>
+
+  <!-- Rozet (durum, puan) -->
+  <Style Selector="Border.rozet">
+    <Setter Property="CornerRadius" Value="999"/>
+    <Setter Property="Padding" Value="10,4"/>
+    <Setter Property="Background" Value="{DynamicResource VisneAcik}"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Border.rozet > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Visne}"/>
+    <Setter Property="FontSize" Value="12.5"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <Style Selector="Border.rozet.iyi">
+    <Setter Property="Background" Value="{DynamicResource BasariAcik}"/>
+  </Style>
+  <Style Selector="Border.rozet.iyi > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Basari}"/>
+  </Style>
+  <Style Selector="Border.rozet.kotu">
+    <Setter Property="Background" Value="{DynamicResource HataAcik}"/>
+  </Style>
+  <Style Selector="Border.rozet.kotu > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Hata}"/>
+  </Style>
+  <Style Selector="Border.rozet.uyari">
+    <Setter Property="Background" Value="{DynamicResource UyariAcik}"/>
+  </Style>
+  <Style Selector="Border.rozet.uyari > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Uyari}"/>
+  </Style>
+
+  <!-- ===================== Girdi kontrolleri ===================== -->
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="SelectionBrush" Value="#E8CBD5"/>
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Murekkep}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource Visne}"/>
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderThickness" Value="1.5"/>
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="36"/>
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="MinHeight" Value="36"/>
+  </Style>
+  <!-- Sayı kutusunun okları: kare arka plan yuvarlak köşeyi örtmesin -->
+  <Style Selector="ButtonSpinner RepeatButton">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Gri}"/>
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton#PART_DecreaseButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="0,7,7,0"/>
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource VisneAcik}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Visne}"/>
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F0DCE3"/>
+    <Setter Property="Foreground" Value="{DynamicResource VisneKoyu}"/>
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="#C4B8BB"/>
+  </Style>
+  <Style Selector="ButtonSpinner:disabled">
+    <Setter Property="Background" Value="{DynamicResource TextControlBackgroundDisabled}"/>
+  </Style>
+
+  <Style Selector="CheckBox">
+    <Setter Property="CornerRadius" Value="5"/>
+  </Style>
+  <Style Selector="RadioButton">
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+
+  <!-- ===================== Liste ===================== -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="{DynamicResource Yuzey}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Cizgi}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="4"/>
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="10,7"/>
+    <Setter Property="Margin" Value="0,1"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource VisneAcik}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F0DCE3"/>
+    <Setter Property="Foreground" Value="{DynamicResource Murekkep}"/>
+  </Style>
+
+  <!-- ===================== Diğer ===================== -->
+  <Style Selector="Separator">
+    <Setter Property="Background" Value="{DynamicResource Cizgi}"/>
+  </Style>
+  <Style Selector="TabControl">
+    <Setter Property="Padding" Value="0,12,0,0"/>
+  </Style>
+  <Style Selector="TabItem">
+    <Setter Property="Padding" Value="4,0,18,0"/>
+  </Style>
+</Styles>

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using OdevSistemi.Ortak;
 
 namespace OdevSistemi.InstructorUI.Views;
 
@@ -14,24 +15,27 @@ public static class Diyalog
 
         var pencere = new Window
         {
-            Title = baslik, Width = 400, SizeToContent = SizeToContent.Height,
+            Title = baslik, Width = 440, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false
         };
-        var evet = new Button { Content = "Evet", MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
-        var hayir = new Button { Content = "Vazgeç", MinWidth = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var evet = new Button { Content = "Evet", MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "accent" } };
+        var hayir = new Button { Content = "Vazgeç", MinWidth = 90, HorizontalContentAlignment = HorizontalAlignment.Center };
         evet.Click += (_, _) => pencere.Close(true);
         hayir.Click += (_, _) => pencere.Close(false);
 
-        pencere.Content = new StackPanel
+        pencere.Content = new DockPanel
         {
-            Margin = new Thickness(20), Spacing = 16,
             Children =
             {
-                new TextBlock { Text = mesaj, TextWrapping = TextWrapping.Wrap },
+                AltCubuk(hayir, evet),
                 new StackPanel
                 {
-                    Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8, Children = { hayir, evet }
+                    Margin = new Thickness(28, 26, 28, 24), Spacing = 8,
+                    Children =
+                    {
+                        new TextBlock { Text = baslik, Classes = { "h2" } },
+                        new TextBlock { Text = mesaj, Classes = { "aciklama" } }
+                    }
                 }
             }
         };
@@ -48,27 +52,52 @@ public static class Diyalog
 
         var pencere = new Window
         {
-            Title = "Sınav Kodu", Width = 560, SizeToContent = SizeToContent.Height,
+            Title = "Sınav Kodu", Width = 600, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        var kapat = new Button { Content = "Kapat", MinWidth = 100, HorizontalAlignment = HorizontalAlignment.Center,
-                                 HorizontalContentAlignment = HorizontalAlignment.Center };
+        var kapat = new Button { Content = "Kapat", MinWidth = 100, HorizontalContentAlignment = HorizontalAlignment.Center };
         kapat.Click += (_, _) => pencere.Close();
 
-        pencere.Content = new StackPanel
+        pencere.Content = new DockPanel
         {
-            Margin = new Thickness(30), Spacing = 14,
             Children =
             {
-                new TextBlock { Text = sinavAdi, FontSize = 20, FontWeight = FontWeight.SemiBold,
-                                HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = "Sınava girmek için bu kodu yazın:", FontSize = 16,
-                                HorizontalAlignment = HorizontalAlignment.Center },
-                new TextBlock { Text = kod, FontSize = 80, FontWeight = FontWeight.Bold, LetterSpacing = 8,
-                                HorizontalAlignment = HorizontalAlignment.Center },
-                kapat
+                AltCubuk(kapat),
+                new StackPanel
+                {
+                    Margin = new Thickness(36, 34, 36, 34), Spacing = 10,
+                    Children =
+                    {
+                        new TextBlock { Text = sinavAdi, Classes = { "h2" }, HorizontalAlignment = HorizontalAlignment.Center,
+                                        TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+                        new TextBlock { Text = "Sınava girmek için bu kodu yazın", Classes = { "aciklama" }, FontSize = 16,
+                                        HorizontalAlignment = HorizontalAlignment.Center },
+                        new Border
+                        {
+                            Background = Renk.Al("VisneAcik"), BorderBrush = Renk.Al("VisneCizgi"),
+                            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16),
+                            Padding = new Thickness(36, 14), Margin = new Thickness(0, 14, 0, 0),
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Child = new TextBlock
+                            {
+                                Text = kod, FontSize = 84, FontWeight = FontWeight.Bold, LetterSpacing = 14,
+                                Foreground = Renk.Al("Visne"), HorizontalAlignment = HorizontalAlignment.Center
+                            }
+                        }
+                    }
+                }
             }
         };
         pencere.Show(sahip);
+    }
+
+    /// Pencerenin altındaki beyaz eylem çubuğu (düğmeler sağda).
+    private static Border AltCubuk(params Button[] dugmeler)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var d in dugmeler) panel.Children.Add(d);
+        var cubuk = new Border { Classes = { "altCubuk" }, Child = panel };
+        DockPanel.SetDock(cubuk, Dock.Bottom);
+        return cubuk;
     }
 }

@@ -11,7 +11,8 @@ public partial class MainWindow : Window
     public MainWindow(string kullaniciAdi)
     {
         InitializeComponent();
-        KullaniciEtiketi.Text = $"Hoş geldiniz, {kullaniciAdi}";
+        KullaniciEtiketi.Text = string.IsNullOrWhiteSpace(kullaniciAdi) ? "Eğitmen" : kullaniciAdi;
+        AvatarHarfi.Text = string.IsNullOrWhiteSpace(kullaniciAdi) ? "E" : kullaniciAdi.Trim()[..1].ToUpper();
         SayfaAc("soru");
     }
 
