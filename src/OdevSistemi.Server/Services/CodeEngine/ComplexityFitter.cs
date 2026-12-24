@@ -79,7 +79,7 @@ public static class ComplexityFitter
                 : (ComplexityClass.Unknown, null, "Yeterli ölçüm yapılamadı.");
         }
 
-        var points = adjusted.Where(s => s.CpuMs >= minCpuMs).ToList();
+        var points = adjusted.Where(s => s.CpuMs >= minCpuMs).ToList();//20 ms'den kısa ölçümler güvenilmez, atılıyor.
         if (points.Count < 2)
             points = adjusted.Where(s => s.CpuMs >= minCpuMs / 4.0).ToList();   // son çare: daha kısa ölçümler
         if (points.Count < 2)
@@ -87,7 +87,8 @@ public static class ComplexityFitter
 
         // Her aday için ln(t) - ln(f(n)) değerlerinin varyansı: küçükse t/f(n) sabit, yani uyum iyi.
         var residuals = new Dictionary<ComplexityClass, double>();
-        foreach (ComplexityClass c in TimeCandidates)
+        //Her aday için süre / f(n) oranının ne kadar değiştiğine bakıyoruz. Doğru adayda bu oran sabit kalıyor.
+        foreach (ComplexityClass c in TimeCandidates) // 1, log n, n, n log n, n², n³, 2ⁿ
         {
             double[] r = points.Select(p => Math.Log(p.CpuMs) - LogGrowth(c, p.N)).ToArray();
             double mean = r.Average();
@@ -96,7 +97,8 @@ public static class ComplexityFitter
 
         double best = residuals.Values.Min();
         ComplexityClass chosen = TimeCandidates.First(c => residuals[c] <= best + SimplicityTolerance);
-
+        //En az şaşan aday seçiliyor.
+        //İki aday neredeyse eşitse, basit olan seçiliyor.
         double order = Math.Round(LogLogSlope(points.Select(p => ((double)p.N, p.CpuMs)).ToList()), 2);
         string? note = chosen == ComplexityClass.ON && residuals[ComplexityClass.ONLogN] <= best + SimplicityTolerance
             ? "O(n) ile O(n log n) ölçümle ayırt edilemeyecek kadar yakın; O(n) kabul edildi."
@@ -113,7 +115,11 @@ public static class ComplexityFitter
             return (ComplexityClass.Unknown, "Bellek eğilimini görmek için yeterli ölçüm yapılamadı.");
 
         var ordered = samples.OrderBy(s => s.N).ToList();
+
         long baseKb = ordered.Min(s => s.MemoryKb);
+        ///Her program, hiçbir şey yapmasa bile biraz bellek kullanıyor (yaklaşık 4 MB).
+        ///  Bu taban kabul ediliyor. Sadece tabanın üstündeki artışa bakılıyor
+        
         long maxGrowthKb = ordered.Max(s => s.MemoryKb) - baseKb;
 
         if (maxGrowthKb * 1024 < SpaceGrowthThresholdBytes)
@@ -127,20 +133,20 @@ public static class ComplexityFitter
         if (growth.Count < 2)
             return (ComplexityClass.Unknown, "Bellek yalnızca son ölçümde arttı; eğilim belirlenemedi.");
 
-        double k = LogLogSlope(growth);
+        double k = LogLogSlope(growth); //k=bellek artışı Büyüme hızını hesapla
         ComplexityClass c = k switch
         {
-            < 0.5 => ComplexityClass.O1,
-            < 1.5 => ComplexityClass.ON,
-            < 2.5 => ComplexityClass.ON2,
-            < 3.5 => ComplexityClass.ON3,
-            _ => ComplexityClass.O2N
+            < 0.5 => ComplexityClass.O1,// 0.5'ten küçükse O(1) kabul ediliyor 
+            < 1.5 => ComplexityClass.ON,// 1.5'ten küçükse O(n) kabul ediliyor
+            < 2.5 => ComplexityClass.ON2,// 2.5'ten küçükse O(n²) kabul ediliyor
+            < 3.5 => ComplexityClass.ON3,// 3.5'ten küçükse O(n³) kabul ediliyor
+            _ => ComplexityClass.O2N// 3.5'ten büyükse O(2ⁿ) kabul ediliyor
         };
         return (c, null);
     }
 
     // =====================================================================
-    // KARŞILAŞTIRMA (Final İster 6 ve puanlama)
+    // KARŞILAŞTIRMA ( ve puanlama)
     // =====================================================================
     /// <summary>
     /// Ölçülen karmaşıklık beklenene uyuyor mu? Ölçülen, beklenenden kötü değilse uyar

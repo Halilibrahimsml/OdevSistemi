@@ -8,7 +8,7 @@ using OdevSistemi.Shared.Contracts;
 namespace OdevSistemi.Server.Services;
 
 /// <summary>
-/// Vize İsteri 7: cevap anahtarına göre anında puanlama + veritabanına yazma.
+/// : cevap anahtarına göre anında puanlama + veritabanına yazma.
 /// Final: kod soruları burada puanlanmaz; "değerlendirme bekliyor" olarak kaydedilir ve
 /// arka planda CodeGradingWorker tarafından puanlanır (öğrenci beklemesin diye).
 /// </summary>
