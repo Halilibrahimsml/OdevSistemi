@@ -9,14 +9,14 @@ using OdevSistemi.Shared.Dtos;
 namespace OdevSistemi.Server.Controllers;
 
 /// <summary>
-/// Raporlama API'si (Final isteri 7 ve 8, sadece eğitmen).
+/// Raporlama API'si.
 ///   GET /api/reports/exams/3                    → sınavın tam raporu (genel, sınıf, öğrenci, soru)
 ///   GET /api/reports/exams/3?className=1-A      → sadece bir sınıf
 ///   GET /api/reports/exams/3/students/7         → bir öğrencinin soru soru detayı
 /// </summary>
 [ApiController]
 [Route("api/reports")]
-[Authorize(Roles = nameof(UserRole.Instructor))]
+[Authorize(Roles = nameof(UserRole.Instructor))]//Raporları sadece eğitmen görebiliyor
 public class ReportsController : ControllerBase
 {
     private const string NoClassName = "Sınıfsız";
@@ -81,6 +81,9 @@ public class ReportsController : ControllerBase
             .Distinct()
             .OrderBy(c => c);
 
+
+        //Her sınıf için aynı özet ayrı ayrı çıkarılıyor.
+        //Teslim etmeyenler: Sınıftaki bütün öğrencilerden teslim edenler çıkarılınca kalanlar teslim etmeyenler.
         foreach (string cls in classNames)
         {
             List<AppUser> classStudents = students.Where(u => ClassOf(u) == cls).ToList();
@@ -174,6 +177,8 @@ public class ReportsController : ControllerBase
             SubmissionAnswer? a = submission.Answers.FirstOrDefault(x => x.QuestionId == eq.QuestionId);
             bool isCode = q.Type == QuestionType.Code;
 
+            //Derleme + test + karmaşıklık tek ekranda
+            //ölçülen O(n²), beklenen O(n) → × uygun değil
             result.Answers.Add(new StudentAnswerReportDto
             {
                 QuestionId = q.Id,
@@ -241,9 +246,13 @@ public class ReportsController : ControllerBase
     private static CodeSummaryDto BuildCodeSummary(List<SubmissionAnswer> a) => new()
     {
         CompileSuccessRate = Percent(a.Count(x => x.CompileSuccess == true), a.Count(x => x.CompileSuccess != null)),
+        //CompileSuccessRate    = derlenen kod / toplam kod
         TestPassRate = Percent(a.Sum(x => x.PassedTests ?? 0), a.Sum(x => x.TotalTests ?? 0)),
+        //TestPassRate          = geçen test / toplam test
         TimeComplexityOkRate = Percent(a.Count(x => x.TimeComplexityOk == true), a.Count(x => x.TimeComplexityOk != null)),
+        //TimeComplexityOkRate  = zamanı uyan / toplam
         SpaceComplexityOkRate = Percent(a.Count(x => x.SpaceComplexityOk == true), a.Count(x => x.SpaceComplexityOk != null))
+        //SpaceComplexityOkRate = belleği uyan / toplam
     };
 
     /// <summary>Bir gönderimi öğrenci rapor satırına çevirir.</summary>

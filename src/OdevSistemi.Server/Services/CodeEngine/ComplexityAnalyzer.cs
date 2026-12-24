@@ -6,7 +6,7 @@ using OdevSistemi.Shared.Dtos;
 namespace OdevSistemi.Server.Services.CodeEngine;
 
 /// <summary>
-/// Final İster 5-6: derlenmiş programı giderek büyüyen girdilerle çalıştırıp
+/// derlenmiş programı giderek büyüyen girdilerle çalıştırıp
 /// işlemci süresini ve en yüksek belleği ölçer, ardından ComplexityFitter ile karmaşıklık sınıfını bulur.
 ///
 /// Ölçüm planı (n merdiveni):
@@ -40,23 +40,27 @@ public sealed class ComplexityAnalyzer
 
         // ---------- 1) n merdiveni ----------
         long n = StartN;
+
+        //Toplam 15 saniye dolana kadar dene."
+      //Bu, ölçüm sonsuza kadar sürmesin diye konmuş bir sınır.
         while (clock.ElapsedMilliseconds < o.ComplexityBudgetMs)
         {
             RunResult r = await RunOnceAsync(exePath, kind, n, ct);
 
-            if (r.TimedOut) { failedN = n; break; }
-            if (r.MemoryExceeded) { stopNote = $"n = {n} için bellek sınırı aşıldı."; break; }
+            if (r.TimedOut) { failedN = n; break; } // süre aşıldı → dur
+            if (r.MemoryExceeded) { stopNote = $"n = {n} için bellek sınırı aşıldı."; break; } // bellek aşıldı → dur
             if (r.Crashed) { stopNote = $"Program n = {n} büyüklüğündeki girdide çöktü (bellek ayrılamamış ya da sabit boyutlu bir dizi taşmış olabilir); bu noktadan sonra ölçülemedi."; break; }
 
-            samples.Add(Sample(n, r));
-            if (n >= maxN) { reachedMaxN = true; break; }
-            if (r.CpuMs >= o.ComplexityTargetCpuMs) break;
+            samples.Add(Sample(n, r)); //Her deneme deftere yazılıyor.
+            if (n >= maxN) { reachedMaxN = true; break; } // en büyük n'e geldik → dur
+            if (r.CpuMs >= o.ComplexityTargetCpuMs) break; // 500 ms sürdü → yeterli → dur
 
-            long factor = r.CpuMs < o.ComplexityMinCpuMs / 2.0 ? 4 : 2;   // ölçülemeyecek kadar hızlıysa daha büyük adım
+            long factor = r.CpuMs < o.ComplexityMinCpuMs / 2.0 ? 4 : 2;   // n büyütülüyor. Program çok hızlıysa
+            // daha büyük adım atılıyor, zaman kaybedilmesin diye.
             n = Math.Min(n * factor, maxN);
         }
 
-        // ---------- 2) Ani yavaşlama: arayı küçük adımlarla ölç ----------
+        // ---------- 2) Ani yavaşlama: Program bir anda süre sınırına takıldıysa arayı küçük adımlarla ölç ----------
         if (failedN is long fail && samples.Count > 0 && samples[^1].CpuMs < o.ComplexityRunTimeoutMs / 16.0)
         {
             long lastGood = samples[^1].N;

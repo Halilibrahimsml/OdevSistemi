@@ -10,9 +10,9 @@ using OdevSistemi.Shared.Dtos;
 namespace OdevSistemi.Server.Hubs;
 
 /// <summary>
-/// Vize İsteri 2 + 6: öğrenci bağlantıları, kopma yönetimi ve cevap gönderimi.
 /// İstemciler şu adrese bağlanır: http://EGITMEN_IP:{ServerInfo.Port}{ServerInfo.HubPath}?access_token=TOKEN
 /// Token olmadan bağlanılamaz ([Authorize]).
+/// Sınav başladıktan sonra öğrenci ile sunucu arasındaki bütün canlı konuşmalar buradan geçiyor.
 /// </summary>
 [Authorize]
 public class ExamHub : Hub
@@ -62,7 +62,7 @@ public class ExamHub : Hub
         }
     }
 
-    // ---------- Final: sınav kodu ----------
+    // ---------- sınav kodu ----------
     // Öğrenci eğitmenin ekranındaki 6 haneli kodu girer. Doğruysa sorular SADECE bu öğrenciye gönderilir.
     // Dönüş: "" = başarılı, dolu ise hata mesajı (ekranda gösterilir).
     public async Task<string> JoinExam(string code)
@@ -96,12 +96,12 @@ public class ExamHub : Hub
         await Clients.Caller.SendAsync(HubEvents.StudentListChanged, _session.GetStudents());
     }
 
-    // ---------- Vize İsteri 6 + 7: cevap gönderimi ----------
     public async Task<SubmitResultDto> SubmitExam(SubmitExamDto dto)
     {
         var now = DateTime.UtcNow;
-
-        // GÜVENLİK: öğrenci kimliği istemciden değil, bu bağlantının kaydından alınır.
+                                        //GÜVENLİK KONTROLÜ
+        // "Sen kimsin?" Sunucu öğrencinin kim olduğunu bağlantısından biliyor. 
+        //Öğrenci kendi numarasını göndermiyor, bu yüzden başkası adına cevap gönderemez.
         var me = _session.GetStudent(Context.ConnectionId);
         if (me is null)
         {
@@ -109,21 +109,25 @@ public class ExamHub : Hub
             return new SubmitResultDto(false, "Önce giriş yapmalısınız.");
         }
 
-        // Final: sınav kodunu girmeyen öğrencinin cevabı kabul edilmez.
+        //sınav kodunu girmeyen öğrencinin cevabı kabul edilmez.
         if (!_session.IsVerified(me.StudentId))
         {
             await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} IP={ClientIp} Sebep=Sınav kodu girilmedi");
             return new SubmitResultDto(false, "Sınav kodunu girmeden cevap gönderemezsiniz.");
         }
-
+        //"Süre bitti mi?" Süre dolmuşsa ya da sınav aktif değilse reddediliyor.
         if (!_session.IsSubmissionAllowed(dto.ExamId, now, out var reason))
         {
             await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} IP={ClientIp} Sebep={reason}");
             return new SubmitResultDto(false, reason);
         }
-
+        //Reddedilen her gönderim log dosyasına REJECTED diye yazılıyor
         try
         {
+            //Cevaplar GradingService'e gidiyor. O şu üç şeyi yapıyor:
+            //Çoktan seçmeli ve klasik soruları hemen puanlıyor
+            //Kod cevabını puanlamadan, "bekliyor" diye kaydediyor.
+            //Geriye codePending dönüyor: "Bu kâğıtta kod sorusu var mı?" sorusunun cevabı (True/false).
             var (sub, result, codePending) = await _grading.GradeAndSave(dto, me.StudentId, me.StudentName, ClientIp);
             await _logger.LogAsync("SUBMIT",
                 $"Öğrenci={me.StudentId} ({me.StudentName}) Sınav={dto.ExamId} IP={ClientIp} Puan={result.TotalScore}/{result.MaxScore} KayıtId={sub.Id}" +
@@ -133,9 +137,11 @@ public class ExamHub : Hub
             await Clients.Group(InstructorsGroup).SendAsync(HubEvents.SubmissionReceived,
                 new SubmissionNoticeDto(me.StudentId, me.StudentName, dto.ExamId, result.TotalScore, result.MaxScore, sub.SubmittedAt));
 
-            if (codePending)
+
+            if (codePending)  //KOD SORUSU VARSA
             {
-                // Final: kod soruları arka planda derlenip test edilecek; öğrenci beklemesin.
+                //gönderimin numarası (sub.Id) kuyruğa ekleniyor ve öğrenciye hemen cevap dönülüyor.
+
                 _codeQueue.Enqueue(sub.Id);
                 return new SubmitResultDto(true,
                     "Cevaplarınız alındı. Kod sorularınız değerlendiriliyor; toplam puanınız birkaç dakika içinde kesinleşecek.");
@@ -143,6 +149,8 @@ public class ExamHub : Hub
 
             return new SubmitResultDto(true, "Cevaplarınız alındı.", result.TotalScore, result.MaxScore);
         }
+        //Aynı öğrenci aynı sınavı ikinci kez gönderirse GradingService hata fırlatıyor ve burada yakalanıyor.
+        // Öğrenci aynı sınavı iki kez gönderemiyor.
         catch (InvalidOperationException ex) // ör. ikinci gönderim
         {
             await _logger.LogAsync("REJECTED", $"Öğrenci={me.StudentId} Sınav={dto.ExamId} Sebep={ex.Message}");
@@ -150,7 +158,6 @@ public class ExamHub : Hub
         }
     }
 
-    // ---------- Final İster 2-3: sınav sırasında "Derle ve Çalıştır" ----------
     // Öğrencinin kodunu derler ve SADECE örnek testlerle çalıştırır. Puanı etkilemez.
     // Gizli testler burada çalıştırılmaz: öğrenci deneme yanılmayla gizli testleri tahmin edemesin.
     // SignalR aynı bağlantıdan gelen çağrıları sırayla işlediği için bir öğrenci aynı anda tek derleme yapabilir.

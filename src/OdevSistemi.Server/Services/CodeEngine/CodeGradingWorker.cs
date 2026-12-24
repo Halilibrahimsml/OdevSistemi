@@ -21,8 +21,9 @@ public sealed class CodeGradingQueue
 
     public void Enqueue(int submissionId)
     {
-        if (_queued.TryAdd(submissionId, 0))
+        if (_queued.TryAdd(submissionId, 0)) 
             _channel.Writer.TryWrite(submissionId);
+    //Bu numara zaten kutuda mı?" kontrolü. Aynı kâğıt iki kez okunmasın diye.
     }
 
     /// <summary>Kuyrukta bekleyen + şu an değerlendirilen gönderim sayısı.</summary>
@@ -38,6 +39,7 @@ public sealed class CodeGradingQueue
 /// Aynı anda MaxParallelJobs kadar gönderim değerlendirilir.
 /// Sunucu açılırken yarım kalmış (puanlanmamış) gönderimler kuyruğa tekrar eklenir.
 /// </summary>
+/// CodeGradingWorker, bir BackgroundService. Program.cs'te AddHostedService<CodeGradingWorker>() satırıyla kayıtlı.
 public sealed class CodeGradingWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopes;
@@ -56,6 +58,10 @@ public sealed class CodeGradingWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await RequeuePendingAsync(stoppingToken);
+        //Servis başlarken önce yarım kalanlara bakıyor.
+        //Sunucu önceki çalışmada değerlendirme sırasında kapandıysa,
+        //puanlanmamış kod cevaplarını bulup kutuya geri atıyor.
+        // Yani hiçbir öğrencinin kodu kaybolmuyor.
 
         int workers = Math.Max(1, _options.MaxParallelJobs);
         await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => Task.Run(() => ConsumeAsync(stoppingToken), stoppingToken)));
@@ -122,15 +128,19 @@ public sealed class CodeGradingWorker : BackgroundService
         foreach (SubmissionAnswer answer in pending)
         {
             ExamQuestion eq = codeQuestions[answer.QuestionId];
+            //Asıl iş Kod CodeEvaluator'a veriliyor.
+            //O derliyor, test ediyor, karmaşıklığı ölçüyor ve puanlıyor
             CodeEvaluation result = await evaluator.EvaluateAsync(answer.Answer, eq.Question!, eq.Points, ct);
             result.ApplyTo(answer);
-
+            //Sonuç veritabanındaki cevaba yazılıyor: derlendi mi, kaç test geçti,
+            //ölçülen karmaşıklık, puan. Raporlar ekranı bu alanları okuyor.
             await fileLog.LogAsync("CODE",
                 $"Öğrenci={sub.StudentId} Sınav={sub.ExamId} Soru={answer.QuestionId} " +
                 $"Derlendi={(result.Compiled ? "Evet" : "Hayır")} Test={result.PassedTests}/{result.TotalTests} " +
                 $"Zaman={result.Complexity?.TimeText ?? "-"} Bellek={result.Complexity?.SpaceText ?? "-"} Puan={result.Points}/{eq.Points}");
         }
-
+        //Öğrencinin toplam puanı yeniden hesaplanıyor: bütün soruların puanları toplamı
+        //(çoktan seçmeli + klasik + kod). Veritabanına kaydediliyor.
         sub.Score = Math.Round(sub.Answers.Sum(a => a.Points), 2);
         sub.CorrectCount = sub.Answers.Count(a => a.IsCorrect);
         await db.SaveChangesAsync(ct);
